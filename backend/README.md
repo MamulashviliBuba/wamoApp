@@ -1,6 +1,9 @@
 # Wamo venue directory
 
-This is the first PostgreSQL-backed feature. The public directory and its editor use the API. The existing prototype still uses sample data in browser storage, including its offers, accounts and redemptions. Never mix those with confirmed offers.
+The root Wamo UI uses published venues, approved offers and editorial date ideas. The compact directory moved to /directory. The original offline prototype is available locally only. Run node backend/live.test.cjs for an end-to-end rollback test with installed Chrome.
+
+In /manage, choose Add date idea. Choose a venue, describe the plan, set its duration, optional estimated total for two and an illustrative cover. Save as a draft before publishing. Editing the same idea keeps its ID. A hidden venue also hides its published ideas until the venue returns. Use the Publish checkbox to withdraw an idea independently. Favorites and calendar entries remain device-local in wamoLive1. No social accounts or reservations are created.
+ The public directory and its editor use the API. The existing prototype still uses sample data in browser storage, including its offers, accounts and redemptions. Never mix those with confirmed offers.
 
 ## Local development
 

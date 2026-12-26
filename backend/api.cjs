@@ -17,7 +17,7 @@ function build(db,key,cloud=false){
  api.addHook('onRequest',async(req,res)=>{
   res.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Referrer-Policy','no-referrer').header('X-Frame-Options','DENY')
   if(!cloud&&!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||''))fail(403,'Local use only')
-  if(req.url.split('?')[0]==='/manage'||req.url==='/')res.header('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+  if(req.url.split('?')[0]==='/manage'||req.url==='/directory')res.header('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
  })
  api.setErrorHandler((err,req,res)=>{
   if(err.code==='23505')return res.code(409).send({error:'This venue is already listed'})
@@ -27,17 +27,28 @@ function build(db,key,cloud=false){
  })
  function file(route,filename){
   const ext=path.extname(filename)
-  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2'}[ext]
+  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.ttf':'font/ttf','.woff2':'font/woff2'}[ext]
   if(mime)api.get(route,async(req,res)=>res.type(mime).send(fs.createReadStream(path.join(__dirname,filename))))
  }
- file('/','public/directory.html')
+ file('/directory','public/directory.html')
+ api.get('/',async(req,res)=>res.type('text/html; charset=utf-8').send(
+  fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
+   .replace('src="data.js"','src="live.js"')
+   .replace('</head>','<link rel="stylesheet" href="/live.css"></head>')))
+ for(const name of ['app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/'+name,'../'+name)
+ file('/live.js','public/live.js')
+ file('/live.css','public/live.css')
+ if(fs.existsSync(path.join(__dirname,'../assets/fonts/georgianMain.ttf'))){
+  file('/assets/fonts/georgianMain.ttf','../assets/fonts/georgianMain.ttf')
+  if(!cloud)file('/demo/assets/fonts/georgianMain.ttf','../assets/fonts/georgianMain.ttf')
+ }
  file('/manage','public/manage.html')
  for(const n of ['directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
  if(!cloud)file('/demo/','../index.html')
  if(!cloud)for(const n of ['app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/demo/'+n,'../'+n)
  for(const n of fs.readdirSync(path.join(__dirname,'../assets'))){
   if(!cloud)file('/demo/assets/'+n,'../assets/'+n)
-  if(n==='logo.svg'||n.endsWith('.woff2'))file('/assets/'+n,'../assets/'+n)
+  if(n==='logo.svg'||n==='lucide.min.js'||n.endsWith('.jpg')||n.endsWith('.woff2'))file('/assets/'+n,'../assets/'+n)
  }
  api.get('/health',async()=>({status:'ok'}))
  api.get('/api/venues',async req=>{
@@ -57,6 +68,7 @@ function build(db,key,cloud=false){
    const provided=Buffer.from(req.headers.authorization||'')
    if(secret.length!==provided.length||!timingSafeEqual(secret,provided))fail(401,'Enter the local admin key')
   })
+  require('./ideas.cjs')(api,admin,db,field,uuid,fail)
   admin.get('/venues',async()=> (await db.query(`SELECT v.*,v.checked_on::text AS checked_on,
    COALESCE((SELECT json_agg(o ORDER BY created_at DESC) FROM wamo.offers o WHERE o.venue_id=v.id),'[]'::json) offers
    FROM wamo.venues v ORDER BY updated_at DESC`)).rows)

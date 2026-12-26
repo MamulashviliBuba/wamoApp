@@ -1,6 +1,7 @@
 
 const $=selector=>document.querySelector(selector),app=$('#app'),sheet=$('dialog')
-let db=loadDemo()
+const onlineCatalog=typeof liveWamo!=='undefined'
+let db=onlineCatalog?liveWamo.load():loadDemo()
 const preview=new URLSearchParams(location.search)
 if(preview.has('preview')){
  db=structuredClone(db)
@@ -10,7 +11,7 @@ if(preview.has('preview')){
 let page,id,filters={},timer,stopGame,seen=[],gallery='',reply='',question=''
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const tr=(ka,en,ru)=>[ka,en,ru][db.lang],icon=n=>`<i data-lucide="${n}"></i>`,icons=()=>lucide.createIcons()
-function save(){if(preview.has("preview"))return;try{localStorage.setItem('wamoDesign1',JSON.stringify(db))}catch{toast('მეხსიერება სავსეა')}}
+function save(){if(preview.has("preview"))return;try{localStorage.setItem(onlineCatalog?'wamoLive1':'wamoDesign1',JSON.stringify(db))}catch{toast('მეხსიერება სავსეა')}}
 function toast(t){if(sheet.open){let el=sheet.querySelector('[role=status]');if(!el){el=document.createElement('p');el.setAttribute('role','status');sheet.append(el)}el.textContent=localText(t);el.scrollIntoView({block:'nearest'});return}clearTimeout(timer);$('output').textContent=localText(t);timer=setTimeout(()=>$('output').textContent='',2600)}
 const btn=(text,fn,cls='')=>`<button class="${cls}" onclick="${fn}">${text}</button>`
 const link=(to,text,cls='')=>`<a href="#${to}" class="${cls}">${text}</a>`
@@ -28,6 +29,7 @@ function back(){if(seen.length>1&&history.length>1)history.back();else go('home'
 const backBtn=()=>btn(icon('arrow-left'),'back()','circle')
 function head(){return `<header><div class="row header-brand"><button type="button" class="circle" aria-label="${tr('მენიუ','Menu','Меню')}" aria-controls="main-menu" aria-expanded="false" onclick="toggleMenu()">${icon('menu')}</button>${link('home','<img src="assets/logo.svg" alt=""><span>წამო</span>','brand')}</div>${navigation(true)}<div class="row">${round('assistant','bot','AI')}${round('search','search','ძებნა')}${round('notifications','bell','შეტყობინებები',db.read?'':'dot')}${round('profile','user','პროფილი','on')}</div></header>`}
 function navigation(desktop=false){
+ if(onlineCatalog&&desktop)return liveWamo.menu()
  let active=({date:'places',post:'feed',business:'places',archive:'profile',couple:'profile',subscription:'profile',favorites:'profile'})[page]||page
  const item=([p,i,t,e,r])=>link(p,icon(i)+(e?tr(t,e,r):t),active===p?'on':'')
  return desktop?`<aside id="main-menu" hidden>${link('home','<img src="assets/logo.svg" alt=""><div>წამო<small>${safe(db.name)} · DEMO</small></div>','brand')}${tabs.filter(x=>x[0]!=='places').map(item).join('')}<h2 class="eyebrow">　ძიება</h2>${explore.map(item).join('')}${drawerItem('games','gamepad-2','თამაშები')}${drawerItem('settings','settings','პარამეტრები')}${drawerItem('business-panel','store','ბიზნეს პანელი')}${drawerItem('admin','shield','ადმინ პანელი')}${box('<div class="display" style="font-size:23px">იპოვე პაემანი.<br>მიიღე ფასდაკლება.</div>'+link('deals','შეთავაზებები','cta'))}</aside>`:`<nav>${tabs.map(item).join('')}</nav>`
@@ -210,6 +212,7 @@ const pages={
 }
 function gamePage(){return title(page.endsWith('snake')?'Snake':'Marble')+'<small>'+tr('ისრები ან გასმა · შეაგროვე ოქროს ბურთები','Swipe or use arrows to collect golden dots','Собирайте золотые точки свайпами или стрелками')+'</small><small>← ↑ ↓ →　·　★ '+(db.scores[page]||0)+'</small>'+selectField('speed',['1×','1.5×','2×'])+'<p id="score">0</p><canvas width="320" height="320"></canvas><div class="game-controls">'+btn('დაწყება','startGame()','cta')+btn(icon('pause'),'pauseGame(this)')+`</div><div class="wrap" style="margin-top:10px;justify-content:center">${['left','up','down','right'].map((n,i)=>btn(icon('arrow-'+n),`moveGame(${i})`)).join('')}</div>`}
 function render(reset=true){
+ if(onlineCatalog)return liveWamo.render(reset)
  if(stopGame)stopGame()
  sheet.close()
  let [p,n]=location.hash.slice(1).split('/')
@@ -233,6 +236,6 @@ function render(reset=true){
 window.addEventListener('hashchange',()=>render())
 sheet.addEventListener('click',e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()})
 app.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith('logo.svg'))e.target.src='assets/logo.svg'},true)
-render()
+if(onlineCatalog)liveWamo.start();else render()
 
 sheet.addEventListener('close',()=>{if(!sheet.open)sheet.replaceChildren()})
