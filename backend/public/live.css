@@ -1,1 +1,10 @@
 .live-tile{position:relative;min-width:0}.live-tile .card{height:100%}.live-tile .save,.slide .save{position:absolute;right:10px;top:10px;background:#140e16bd;color:white}.live-tile .liked,.slide .liked,.cover .liked{color:#ff7894}.liked svg{fill:currentColor}.live-description{white-space:pre-line}.cover .save{position:relative;top:auto;right:auto}.slide .badge{max-width:72%;white-space:normal}.slide .hero small{color:white}.hero h1{overflow-wrap:anywhere}.live-tile article{overflow-wrap:anywhere}#match{margin-top:15px}
+
+.day-thumb img{width:54px;height:44px;object-fit:cover;border-radius:10px}.day-zoom{display:block;width:100%;max-height:76vh;object-fit:contain}
+.stop-place{display:flex;align-items:center;gap:12px;margin:12px 0;overflow-wrap:anywhere}.stop-place b{flex:1}.stop-place img{width:70px;height:62px;object-fit:cover;border-radius:15px}
+.journey{border-inline-start:2px solid #d64c7850;padding-inline-start:14px;margin:16px 0}.transfer{display:flex;align-items:center;gap:8px;margin:10px 0}
+.journey .box{position:relative;overflow-wrap:anywhere}.journey .box:before{content:'';position:absolute;top:23px;left:-21px;width:10px;height:10px;background:#e15c86;border-radius:50%}
+.day-values input{width:100%;min-width:0}#customDay{min-width:0}.day-stop select{white-space:nowrap;text-overflow:ellipsis}
+main[data-page=date]{padding-bottom:190px}.dock button.primary{font-size:13px;white-space:normal;padding:9px}
+
+.cover .top .row{gap:8px}.live-description{overflow-wrap:anywhere}.journey .entry{white-space:normal}

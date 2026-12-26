@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id)
+let places=[],pendingDate=null
 let key='',current=''
 function error(e){$('message').textContent=e.message;$('message').scrollIntoView({block:'center'})}
 async function call(path,method='GET',body){
@@ -43,7 +44,7 @@ function preview(form,row){
   const src=cover||'/assets/'+stock+'.jpg'
   if(img.getAttribute('src')!==src)img.src=src
   find('b').textContent=idea?f.title.value||'Date idea':f.name.value||'Venue name'
-  find('.tile small').textContent=idea?[(f.venue_id.selectedOptions[0]?.text||'').split(' · ')[0],f.minutes.value&&f.minutes.value+' min',f.budget.value&&'≈ ₾'+f.budget.value+' / 2'].filter(Boolean).join(' · '):[f.city.value||'City',f.category.value||'Category'].join(' · ')
+  find('.tile small').textContent=idea?form.duration:[f.city.value||'City',f.category.value||'Category'].join(' · ')
   find('p').textContent=idea?f.description.value:f.address.value
  }
  form.oninput=draw
@@ -85,6 +86,8 @@ function preview(form,row){
  draw()
 }
 function edit(v={},offer=false){
+ if(v.id)pendingDate=null
+ $('returnDate').hidden=!pendingDate
  $('idea').hidden=true
  current=v.id||''
  $('venue').hidden=offer;$('offer').hidden=!offer
@@ -97,35 +100,76 @@ function edit(v={},offer=false){
   form.elements.rechecked.required=!current
   preview(form,v)
  }
- form.scrollIntoView();form.querySelector('input').focus()
+ form.scrollIntoView();form.querySelector('input:not([type=file])').focus()
 }
+function resumeDate(place){
+ current=pendingDate.id
+ pendingDate=null
+ $('returnDate').hidden=$('venue').hidden=true
+ $('idea').hidden=false
+ if(place){
+  places.push(place)
+  const open=Array.from($('routeEditor').querySelectorAll('select')).find(s=>!s.value)
+  if(!open&&$('idea').readStops().length<20)$('routeEditor').querySelector(':scope > button').click()
+  let assigned=false
+  for(const select of $('routeEditor').querySelectorAll('select')){
+   const search=select.closest('.day-stop').querySelector('input[type=search]')
+   const fill=!assigned&&!select.value
+   if(fill){assigned=true;search.value=''}
+   search.dispatchEvent(new Event('input',{bubbles:true}))
+   if(fill){select.value=place.id;select.dispatchEvent(new Event('input',{bubbles:true}))}
+  }
+ }
+ $('routeEditor').scrollIntoView({block:'center'})
+}
+$('newStop').onclick=()=>{
+ pendingDate={id:current}
+ edit()
+ $('returnDate').hidden=false
+}
+$('returnDate').onclick=()=>resumeDate()
 function editIdea(i={}){
+ pendingDate=null
  current=i.id||''
  $('venue').hidden=$('offer').hidden=true
  const form=$('idea'),f=form.elements
  form.hidden=false;form.reset()
- for(const name of ['venue_id','title','description','minutes','budget','image'])if(i[name]!=null)f[name].value=i[name]
+ for(const name of ['title','description','image'])if(i[name]!=null)f[name].value=i[name]
  f.published.checked=!!i.published
+ for(const [key,val] of Object.entries(i.guide||{}))if(val)f[key].value=val
+ form.readStops=dayEditor($('routeEditor'),places,i.stops,f.start,(stops,total)=>{
+  form.duration=total
+  form.querySelector('.tile small').textContent=total
+  const panel=$('routePreview')
+  panel.replaceChildren()
+  let elapsed=0
+  stops.forEach((s,n)=>{
+   elapsed+=s.travel
+   add(panel,'div',dayTime(f.start.value,elapsed)+' · '+(places.find(v=>v.id===s.venue_id)?.name||'Stop '+(n+1)))
+   elapsed+=s.minutes
+  })
+ })
  preview(form,i)
  form.scrollIntoView();f.title.focus()
 }
 $('addIdea').onclick=()=>editIdea()
 async function load(){
+ pendingDate=null
  const [rows,ideas]=await Promise.all([call('venues'),call('ideas')])
  $('idea').hidden=true
  const f=$('idea').elements
- f.venue_id.replaceChildren(...rows.filter(v=>!v.archived).map(v=>new Option(v.name+' · '+v.address,v.id)))
+ places=rows.filter(v=>!v.archived)
  f.image.replaceChildren(...'coffee dinner park rooftop wine concert friends evening mountains movie boat sea spa party'.split(' ').map(n=>new Option(n,n)))
  $('removed').replaceChildren()
  $('ideas').replaceChildren()
- if(!ideas.length)add($('ideas'),'p','No ideas yet. Choose Add date idea to start your first draft.')
+ if(!ideas.length)add($('ideas'),'p','Choose Add date to build your first itinerary. Add places to the library first.')
  for(const i of ideas){
   if(i.archived){restore(i,"ideas");continue}
-  const v=rows.find(x=>x.id===i.venue_id)
+  const route=i.stops.map(s=>rows.find(v=>v.id===s.venue_id))
   const card=document.createElement('article')
-  add(card,'small',(!i.published?'Draft':v?.published?'Published':'Hidden venue')+' · '+v?.name)
+  add(card,'small',(!i.published?'Draft':route.every(v=>v?.published)?'Published':'Hidden place')+' · '+route.map(v=>v?.name).join(' → '))
   add(card,'h2',i.title);add(card,'p',i.description)
-  add(card,'button','Edit idea',()=>editIdea(i));removeButton(card,i,'ideas');$('ideas').append(card)
+  add(card,'button','Edit date',()=>editIdea(i));removeButton(card,i,'ideas');$('ideas').append(card)
  }
  $('private').hidden=false;$('auth').hidden=true;$('venue').hidden=$('offer').hidden=true
  $('list').replaceChildren()
@@ -147,7 +191,7 @@ async function load(){
  }
  $('message').textContent=rows.filter(v=>!v.archived).length+' venues'
 }
-$('new').onclick=()=>edit()
+$('new').onclick=()=>{if(!$('idea').hidden)$('newStop').click();else edit()}
 $('lock').onclick=()=>location.reload()
 for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
  e.preventDefault()
@@ -158,10 +202,16 @@ for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
   if(id==='auth'){key=body.key.trim();form.reset()}
   if(id==='venue'){
    body.published=!!body.published;body.rechecked=!!body.rechecked
-   await call('venues'+(current?'/'+current:''),current?'PUT':'POST',body)
+   const saved=await call('venues'+(current?'/'+current:''),current?'PUT':'POST',body)
+   if(pendingDate){
+    resumeDate({id:saved.id,name:body.name,address:body.address,city:body.city,category:body.category})
+    return
+   }
   }
   if(id==='idea'){
-   body.minutes=Number(body.minutes);body.budget=body.budget===''?null:Number(body.budget);body.published=!!body.published
+   body.stops=form.readStops()
+   body.guide=Object.fromEntries(['start','mood','difficulty','included','bring','tips'].map(k=>[k,body[k]]))
+   body.published=!!body.published
    await call('ideas'+(current?'/'+current:''),current?'PUT':'POST',body)
   }
   if(id==='offer'){body.discount=Number(body.discount);await call('venues/'+current+'/offers','POST',body)}

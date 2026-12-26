@@ -33,8 +33,8 @@ function build(db,key,cloud=false){
  file('/directory','public/directory.html')
  api.get('/',async(req,res)=>res.type('text/html; charset=utf-8').send(
   fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
-   .replace('src="data.js"','src="live.js"')
-   .replace('</head>','<link rel="stylesheet" href="/live.css"></head>')))
+   .replace('src="data.js"','src="day.js"></script><script src="live.js"')
+   .replace('</head>','<link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/day.css"></head>')))
  for(const name of ['app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/'+name,'../'+name)
  file('/live.js','public/live.js')
  file('/live.css','public/live.css')
@@ -43,7 +43,7 @@ function build(db,key,cloud=false){
   if(!cloud)file('/demo/assets/fonts/georgianMain.ttf','../assets/fonts/georgianMain.ttf')
  }
  file('/manage','public/manage.html')
- for(const n of ['directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
+ for(const n of ['day.js','day.css','directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
  if(!cloud)file('/demo/','../index.html')
  if(!cloud)for(const n of ['app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/demo/'+n,'../'+n)
  for(const n of fs.readdirSync(path.join(__dirname,'../assets'))){

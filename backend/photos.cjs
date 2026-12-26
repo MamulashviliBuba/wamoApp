@@ -16,10 +16,10 @@ function picture(b,fail){
 function routes(api,admin,db,uuid,fail){
  for(const table of ['venues','ideas']){
   const path='/'+table+'/:id/photo'
-  const visible=table==='venues'?'t.id':'t.venue_id'
+  const visible=table==='venues'?'wamo.directory':'wamo.public_dates'
   const read=privateMode=>async(req,res)=>{
    const {rows}=await db.query(`SELECT t.photo FROM wamo.${table} t WHERE t.id=$1
-    AND octet_length(t.photo)>0 ${privateMode?'':'AND t.published AND EXISTS (SELECT 1 FROM wamo.directory d WHERE d.id='+visible+')'}`,[uuid(req.params.id)])
+    AND octet_length(t.photo)>0 ${privateMode?'':'AND t.published AND EXISTS (SELECT 1 FROM '+visible+' d WHERE d.id=t.id)'}`,[uuid(req.params.id)])
    if(!rows.length)fail(404,'Photo unavailable')
    return res.type('image/jpeg').send(rows[0].photo)
   }

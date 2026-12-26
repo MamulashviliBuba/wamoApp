@@ -12,3 +12,7 @@
 #venue:not([hidden]),#idea:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 .preview{grid-column:2;grid-row:1;position:sticky;top:12px}
 }
+
+#routePreview{max-height:170px;overflow:auto;color:#ffbfd2;line-height:1.9}
+.preview{max-height:calc(100vh - 30px);overflow:auto}.preview p{max-height:90px;overflow:auto}
+@media(max-width:719px){.preview{max-height:none}}

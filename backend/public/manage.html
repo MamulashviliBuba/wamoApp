@@ -1,10 +1,10 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wamo · Directory management</title><link rel="stylesheet" href="/catalog.css"><body>
-<header><img src="/assets/logo.svg" alt="Wamo"><b>Directory management</b><a href="/">View directory ↗</a></header>
-<h1>Venue register</h1>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wamo · Date studio</title><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/day.css"><body>
+<header><img src="/assets/logo.svg" alt="Wamo"><b>Date studio</b><a href="/">View directory ↗</a></header>
+<h1>Plan a date</h1>
 <form id="auth"><label>Admin key<input name="key" type="password" required autocomplete="off"></label><button class="accent">Unlock</button></form>
 <output id="message" role="status"></output>
 <main hidden id="private">
-<nav><button id="new" class="accent">+ Add venue</button><button id="addIdea">+ Add date idea</button><button id="lock">Lock</button></nav>
+<nav><button class="accent" id="addIdea">+ Add date</button><button id="new">+ Add place</button><button id="lock">Lock</button></nav>
 <form hidden id="venue">
 <aside class="preview">
 <small>LIVE PREVIEW</small>
@@ -24,7 +24,7 @@
 <label><input type="checkbox" name="rechecked"> I checked the public details today</label>
 <label><input type="checkbox" name="published"> Publish this listing</label>
 <p>Declining a partnership does not imply a discount. A removal request hides the listing. Unpublishing, changing agreements or ending a partnership deactivates current offers.</p>
-<button class="accent">Save venue</button></section></form>
+<button class="accent">Save place</button><button type="button" hidden id="returnDate">Back to date</button></section></form>
 <form hidden id="offer"><h2 id="offerTitle">Authorized offer</h2>
 <label>Title<input name="title" required maxlength="180"></label><label>Discount %<input type="number" name="discount" min="1" max="100" required></label>
 <label>Public terms<textarea name="terms" required maxlength="1200"></textarea></label>
@@ -38,14 +38,20 @@
 <label>Upload photo<input type="file" accept="image/jpeg,image/png,image/webp"></label>
 <button type="button" class="remove">Remove photo</button>
 <button type="button" class="stock">Use preset</button>
-<output></output></aside><section><h2>Date idea</h2>
-<label>Venue<select required name="venue_id"></select></label>
+<output></output><div id="routePreview"></div></aside><section><h2>Date details</h2>
+
 <label>Title<input required name="title" maxlength="150"></label>
 <label>Plan for two<textarea required name="description" rows="6" maxlength="3000"></textarea></label>
-<label>Duration in minutes<input required type="number" name="minutes" min="5" max="1440"></label>
-<label>Estimated total for two in GEL (blank if unknown)<input type="number" name="budget" min="0" max="100000"></label>
+<label>Mood or theme<input name="mood" maxlength="80" placeholder="Romantic, outdoors, food…"></label>
+<label>Difficulty<input name="difficulty" maxlength="80" placeholder="Easy walk"></label>
+<label>Suggested start<input required type="time" name="start" value="10:00"></label>
+<h2>Itinerary</h2><p>Choose a place for each stop. Enter travel time from the previous stop. Leave unknown costs blank.</p>
+<button type="button" id="newStop">+ Create a new place</button><div class="day-builder" id="routeEditor"></div>
+<label>What's included<textarea name="included" maxlength="800"></textarea></label>
+<label>What to bring<textarea name="bring" maxlength="800"></textarea></label>
+<label>Best time and booking tips<textarea name="tips" maxlength="800"></textarea></label>
 <label>Illustrative cover<select name="image"></select></label>
-<label><input type="checkbox" name="published"> Publish when venue is visible</label>
+<label><input type="checkbox" name="published"> Publish when all places are visible</label>
 <p>Save unchecked to keep a draft. This is an editorial suggestion, not an offer. Discounts require separate approval.</p>
-<button class="accent">Save idea</button></section></form>
-<h2>Date ideas</h2><div id="ideas"></div><h2>Venues</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/manage.js"></script></body></html>
+<button class="accent">Save date</button></section></form>
+<h2>Dates</h2><div id="ideas"></div><h2>Place library</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/day.js"></script><script src="/manage.js"></script></body></html>
