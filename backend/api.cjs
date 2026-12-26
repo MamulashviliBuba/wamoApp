@@ -1,0 +1,93 @@
+const fastify=require('fastify')
+const {timingSafeEqual}=require('node:crypto')
+const fs=require('node:fs'),path=require('node:path')
+function fail(statusCode,message){throw Object.assign(new Error(message),{statusCode})}
+function field(x,max=180,optional=false){
+ if(optional&&x===undefined)return ''
+ if(typeof x!=='string'||x.length>max||(!optional&&!x.trim()))fail(400,'Check required fields and lengths')
+ return x.trim()
+}
+function uuid(x){
+ if(!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(x))fail(400,'Invalid ID')
+ return x
+}
+function build(db,key,cloud=false){
+ const api=fastify({bodyLimit:16384})
+ const secret=Buffer.from('Bearer '+key)
+ api.addHook('onRequest',async(req,res)=>{
+  res.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Referrer-Policy','no-referrer').header('X-Frame-Options','DENY')
+  if(!cloud&&!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||''))fail(403,'Local use only')
+  if(req.url.split('?')[0]==='/manage'||req.url==='/')res.header('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+ })
+ api.setErrorHandler((err,req,res)=>{
+  if(err.code==='23505')return res.code(409).send({error:'This venue is already listed'})
+  if(['23514','22007','22008','22P02'].includes(err.code))return res.code(400).send({error:'Invalid data or dates'})
+  const code=err.statusCode||500
+  res.code(code).send({error:code<500?err.message:'Database request failed'})
+ })
+ function file(route,filename){
+  const ext=path.extname(filename)
+  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2'}[ext]
+  if(mime)api.get(route,async(req,res)=>res.type(mime).send(fs.createReadStream(path.join(__dirname,filename))))
+ }
+ file('/','public/directory.html')
+ file('/manage','public/manage.html')
+ for(const n of ['directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
+ if(!cloud)file('/demo/','../index.html')
+ if(!cloud)for(const n of ['app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/demo/'+n,'../'+n)
+ for(const n of fs.readdirSync(path.join(__dirname,'../assets'))){
+  if(!cloud)file('/demo/assets/'+n,'../assets/'+n)
+  if(n==='logo.svg'||n.endsWith('.woff2'))file('/assets/'+n,'../assets/'+n)
+ }
+ api.get('/health',async()=>({status:'ok'}))
+ api.get('/api/venues',async req=>{
+  const q=field(req.query.q,120,true),city=field(req.query.city,100,true)
+  const {rows}=await db.query(`SELECT *,checked_on::text AS checked_on FROM wamo.directory
+    WHERE ($1='' OR position(lower($1) in lower(concat_ws(' ',name,category,city,address)))>0)
+    AND ($2='' OR city=$2) AND ($3=false OR json_array_length(offers)>0)
+    ORDER BY name,id LIMIT 500`,[q,city,req.query.offers==='1'])
+  return rows
+ })
+ api.get('/api/venues/:id',async req=>{
+  const result=await db.query('SELECT *,checked_on::text AS checked_on FROM wamo.directory WHERE id=$1',[uuid(req.params.id)])
+  return result.rows[0]||fail(404,'Venue not listed')
+ })
+ api.register(async admin=>{
+  admin.addHook('onRequest',async req=>{
+   const provided=Buffer.from(req.headers.authorization||'')
+   if(secret.length!==provided.length||!timingSafeEqual(secret,provided))fail(401,'Enter the local admin key')
+  })
+  admin.get('/venues',async()=> (await db.query(`SELECT v.*,v.checked_on::text AS checked_on,
+   COALESCE((SELECT json_agg(o ORDER BY created_at DESC) FROM wamo.offers o WHERE o.venue_id=v.id),'[]'::json) offers
+   FROM wamo.venues v ORDER BY updated_at DESC`)).rows)
+  async function edit(req){
+   const b=req.body||{},source=field(b.source,800)
+   if(!URL.canParse(source)||new URL(source).protocol!=='https:'||new URL(source).username||new URL(source).password)fail(400,'Provide a public HTTPS source')
+   const status=b.outreach??'uncontacted'
+   if(!['uncontacted','contacted','declined','partner','removed'].includes(status))fail(400,'Invalid status')
+   const args=[field(b.name,150),field(b.city,100),field(b.address,300),field(b.category,90),source,status!=='removed'&&b.published===true,status,status==='partner'?field(b.agreement,300):'']
+   let result
+   if(req.params.id){
+    result=await db.query(`UPDATE wamo.venues SET name=$1,city=$2,address=$3,category=$4,source=$5,published=$6,outreach=$7,agreement=$8,updated_at=now(),
+    checked_on=CASE WHEN $10 THEN current_date ELSE checked_on END WHERE id=$9 RETURNING id`,[...args,uuid(req.params.id),b.rechecked===true])
+   }else result=await db.query('INSERT INTO wamo.venues(name,city,address,category,source,published,outreach,agreement) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',args)
+   return result.rows[0]||fail(404,'Unknown venue')
+  }
+  admin.post('/venues',edit)
+  admin.put('/venues/:id',edit)
+  admin.post('/venues/:id/offers',async req=>{
+   const b=req.body||{}
+   if(!Number.isInteger(b.discount)||b.discount<1||b.discount>100||![b.starts_on,b.ends_on].every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))fail(400,'Check dates and discount')
+   const result=await db.query(`WITH partner AS (SELECT id FROM wamo.venues WHERE id=$1 AND published AND outreach='partner' FOR UPDATE)
+    INSERT INTO wamo.offers(venue_id,title,terms,discount,approval,starts_on,ends_on)
+    SELECT id,$2,$3,$4,$5,$6,$7 FROM partner RETURNING id`,[uuid(req.params.id),field(b.title),field(b.terms,1200),b.discount,field(b.approval,300),b.starts_on,b.ends_on])
+   return result.rows[0]||fail(409,'A published partner agreement is required')
+  })
+  admin.delete('/offers/:id',async req=>{
+   const result=await db.query('UPDATE wamo.offers SET active=false WHERE id=$1 RETURNING id',[uuid(req.params.id)])
+   return result.rows[0]||fail(404,'Unknown offer')
+  })
+ },{prefix:'/api/admin'})
+ return api
+}
+module.exports={build}

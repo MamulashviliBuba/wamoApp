@@ -90,6 +90,7 @@ function updateResults(){
 function browse(){
  let places=page==='places',deals=page==='deals'
  return title(places?'სად წავიდეთ?':deals?'წამოს შეთავაზებები':'ძებნა',places?'რესტორნები, კაფეები, ბარები, კლუბები, კინო და აქტივობები — დემო ადგილები რუკაზე და ფასდაკლებებით.':'',places?'თბილისი · ადგილები':'წამო · თბილისი')+
+ (location.pathname==='/demo/'?'<a data-wamo-directory class="entry" href="/">'+icon('store')+tr('ადგილების რეალური კატალოგი','Published directory','Каталог заведений')+' →</a>':'')+
  field(places?'მოძებნე ადგილი — რესტორანი, ბარი, კინო...':'მოძებნე იდეა ან ადგილი')+
  searchTools()+(places?chips('type',types)+chips('mood',['პაემნისთვის','♡ რომანტიკული','ლამაზი ინტერიერი','ხედი / ტერასა'])+`<div class="between"><div style="overflow:hidden;padding:0 16px;margin-left:-16px">${chips('sort',['რეიტინგი','სახელი','ფასდაკლება'])}</div>${round('map','map','რუკა')}</div>`:
  (deals?'':'<details><summary>ძიება</summary>'+box(explore.slice(1).map(x=>entry(...x)).join(''))+'</details>')+chips('cat',categories)+chips('city',cities)+(deals?chips('sort',['ყველაზე დიდი ფასდაკლება','პოპულარული','ფასის მიხედვით']):''))+

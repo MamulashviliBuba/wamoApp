@@ -2,7 +2,7 @@
 
 ## Run and review
 
-Open index.html directly. For a stable origin you can also run `python -m http.server 8000 --bind 127.0.0.1` from this directory and open http://127.0.0.1:8000/. Storage is separate for each origin. The standalone review.html has route links and a width, theme and language preview. Use fictitious details only.
+For the PostgreSQL directory use `npm start` and open http://127.0.0.1:4178/. See [backend setup](backend/README.md) for administration, testing and cloud deployment. Do not serve the repository root with a generic static server because it contains private local configuration. For the offline demo open index.html directly or visit http://127.0.0.1:4178/demo/. Storage is separate for each origin. The standalone review.html has route links and a width, theme and language preview. Use fictitious details only.
 
 Run `npm ci` and `npm test` with Node and installed Chrome. The offline Playwright suite uses isolated contexts and refreshes five PNG previews. Run `node visual.cjs after` for a contact sheet and route screenshots. The before directory is a historical reference. Use `node flows.cjs` for additional functional checks.
 
