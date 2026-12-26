@@ -14,6 +14,76 @@ function add(parent,tag,text,fn){
  if(fn)el.onclick=fn
  parent.append(el)
 }
+function removeButton(card,row,type){
+ add(card,'button','Remove',async()=>{
+  if(!confirm('Remove '+(row.name||row.title)+'? '+(type==='venues'?'Linked ideas will be hidden and offers withdrawn. ':'')+'You can restore this as a draft.'))return
+  try{await call(type+'/'+row.id+'/archive','POST');await load()}catch(e){error(e)}
+ })
+ card.lastChild.className='danger'
+}
+function restore(row,type){
+ const card=document.createElement('article')
+ add(card,'h2',row.name||row.title)
+ add(card,'button','Restore as draft',async()=>{
+  try{await call(type+'/'+row.id+'/restore','POST');await load()}catch(e){error(e)}
+ })
+ $('removed').append(card)
+}
+function preview(form,row){
+ const box=form.querySelector('.preview'),find=s=>box.querySelector(s),f=form.elements
+ const file=find('input'),img=find('img'),save=form.querySelector('.accent'),note=find('output')
+ const idea=form.id==='idea'
+ let cover=row.photo_size===0?'/assets/logo.svg':''
+ let version=0
+ form.photo=undefined
+ save.disabled=false
+ note.textContent=''
+ function draw(){
+  const stock=idea?f.image.value:({'Café Stamba':'coffee','Funicular Restaurant':'dinner','Fabrika Tbilisi':'friends'}[f.name.value.trim()]||'evening')
+  const src=cover||'/assets/'+stock+'.jpg'
+  if(img.getAttribute('src')!==src)img.src=src
+  find('b').textContent=idea?f.title.value||'Date idea':f.name.value||'Venue name'
+  find('.tile small').textContent=idea?[(f.venue_id.selectedOptions[0]?.text||'').split(' · ')[0],f.minutes.value&&f.minutes.value+' min',f.budget.value&&'≈ ₾'+f.budget.value+' / 2'].filter(Boolean).join(' · '):[f.city.value||'City',f.category.value||'Category'].join(' · ')
+  find('p').textContent=idea?f.description.value:f.address.value
+ }
+ form.oninput=draw
+ function choose(value,url){
+  version++;form.photo=value;cover=url;file.value='';save.disabled=false;note.textContent='';draw()
+ }
+ find('.remove').onclick=()=>choose('','/assets/logo.svg')
+ find('.stock').onclick=()=>choose(null,'')
+ if(idea)f.image.onchange=()=>choose(null,'')
+ file.onchange=async()=>{
+  const selected=file.files[0]
+  if(!selected)return
+  const ticket=++version
+  save.disabled=true
+  note.textContent='Preparing photo…'
+  try{
+   if(selected.size>20000000||!['image/jpeg','image/png','image/webp'].includes(selected.type))throw Error()
+   const bitmap=await createImageBitmap(selected)
+   const c=document.createElement('canvas'),scale=Math.min(1,960/Math.max(bitmap.width,bitmap.height))
+   c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale))
+   c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close()
+   const data=c.toDataURL('image/jpeg',.8)
+   if(data.length>800000)throw Error()
+   if(ticket===version&&session===form.session)choose(data.split(',')[1],data)
+  }catch{
+   if(ticket===version&&session===form.session){file.value='';note.textContent='Photo unchanged. Try a smaller JPG, PNG or WebP under 20 MB.';save.disabled=false}
+  }
+ }
+ const session=form.session={}
+ if(row.photo_size){
+  cover='/assets/logo.svg'
+  fetch('/api/admin/'+form.id+'s/'+row.id+'/photo',{headers:{Authorization:'Bearer '+key}})
+   .then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{
+    const reader=new FileReader()
+    reader.onload=()=>{if(!version&&session===form.session){cover=reader.result;draw()}}
+    reader.readAsDataURL(blob)
+   }).catch(()=>{if(!version&&session===form.session)note.textContent='Saved photo could not be previewed.'})
+ }
+ draw()
+}
 function edit(v={},offer=false){
  $('idea').hidden=true
  current=v.id||''
@@ -25,6 +95,7 @@ function edit(v={},offer=false){
   for(const n of ['name','address','category','city','source','agreement','outreach'])form.elements[n].value=v[n]??(n==='outreach'?'uncontacted':'')
   form.elements.published.checked=!!v.published
   form.elements.rechecked.required=!current
+  preview(form,v)
  }
  form.scrollIntoView();form.querySelector('input').focus()
 }
@@ -35,8 +106,7 @@ function editIdea(i={}){
  form.hidden=false;form.reset()
  for(const name of ['venue_id','title','description','minutes','budget','image'])if(i[name]!=null)f[name].value=i[name]
  f.published.checked=!!i.published
- f.image.onchange=()=>{$('sample').src='/assets/'+f.image.value+'.jpg'}
- f.image.onchange()
+ preview(form,i)
  form.scrollIntoView();f.title.focus()
 }
 $('addIdea').onclick=()=>editIdea()
@@ -44,20 +114,23 @@ async function load(){
  const [rows,ideas]=await Promise.all([call('venues'),call('ideas')])
  $('idea').hidden=true
  const f=$('idea').elements
- f.venue_id.replaceChildren(...rows.map(v=>new Option(v.name+' · '+v.address,v.id)))
+ f.venue_id.replaceChildren(...rows.filter(v=>!v.archived).map(v=>new Option(v.name+' · '+v.address,v.id)))
  f.image.replaceChildren(...'coffee dinner park rooftop wine concert friends evening mountains movie boat sea spa party'.split(' ').map(n=>new Option(n,n)))
+ $('removed').replaceChildren()
  $('ideas').replaceChildren()
  if(!ideas.length)add($('ideas'),'p','No ideas yet. Choose Add date idea to start your first draft.')
  for(const i of ideas){
+  if(i.archived){restore(i,"ideas");continue}
   const v=rows.find(x=>x.id===i.venue_id)
   const card=document.createElement('article')
   add(card,'small',(!i.published?'Draft':v?.published?'Published':'Hidden venue')+' · '+v?.name)
   add(card,'h2',i.title);add(card,'p',i.description)
-  add(card,'button','Edit idea',()=>editIdea(i));$('ideas').append(card)
+  add(card,'button','Edit idea',()=>editIdea(i));removeButton(card,i,'ideas');$('ideas').append(card)
  }
  $('private').hidden=false;$('auth').hidden=true;$('venue').hidden=$('offer').hidden=true
  $('list').replaceChildren()
  for(const v of rows){
+  if(v.archived){restore(v,"venues");continue}
   const card=document.createElement('article')
   add(card,'small',(v.published?'Published':'Hidden')+' · '+v.outreach)
   add(card,'h2',v.name);add(card,'p',v.city+' · '+v.address)
@@ -69,15 +142,17 @@ async function load(){
     if(confirm('Withdraw this offer?'))try{await call('offers/'+o.id,'DELETE');await load()}catch(e){error(e)}
    })
   }
+  removeButton(card,v,'venues')
   $('list').append(card)
  }
- $('message').textContent=rows.length+' venues'
+ $('message').textContent=rows.filter(v=>!v.archived).length+' venues'
 }
 $('new').onclick=()=>edit()
 $('lock').onclick=()=>location.reload()
 for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
  e.preventDefault()
- const form=e.currentTarget,body=Object.fromEntries(new FormData(form)),button=form.querySelector('button')
+ const form=e.currentTarget,body=Object.fromEntries(new FormData(form)),button=form.querySelector('button.accent')
+ if(form.photo!==undefined)body.photo=form.photo
  button.disabled=true
  try{
   if(id==='auth'){key=body.key.trim();form.reset()}

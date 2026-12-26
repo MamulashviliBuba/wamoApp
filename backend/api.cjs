@@ -17,7 +17,7 @@ function build(db,key,cloud=false){
  api.addHook('onRequest',async(req,res)=>{
   res.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Referrer-Policy','no-referrer').header('X-Frame-Options','DENY')
   if(!cloud&&!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||''))fail(403,'Local use only')
-  if(req.url.split('?')[0]==='/manage'||req.url==='/directory')res.header('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+  if(req.url.split('?')[0]==='/manage'||req.url==='/directory')res.header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
  })
  api.setErrorHandler((err,req,res)=>{
   if(err.code==='23505')return res.code(409).send({error:'This venue is already listed'})
@@ -53,14 +53,14 @@ function build(db,key,cloud=false){
  api.get('/health',async()=>({status:'ok'}))
  api.get('/api/venues',async req=>{
   const q=field(req.query.q,120,true),city=field(req.query.city,100,true)
-  const {rows}=await db.query(`SELECT *,checked_on::text AS checked_on FROM wamo.directory
+  const {rows}=await db.query(`SELECT *,(SELECT octet_length(photo) FROM wamo.venues v WHERE v.id=directory.id) AS photo_size,checked_on::text AS checked_on FROM wamo.directory
     WHERE ($1='' OR position(lower($1) in lower(concat_ws(' ',name,category,city,address)))>0)
     AND ($2='' OR city=$2) AND ($3=false OR json_array_length(offers)>0)
     ORDER BY name,id LIMIT 500`,[q,city,req.query.offers==='1'])
   return rows
  })
  api.get('/api/venues/:id',async req=>{
-  const result=await db.query('SELECT *,checked_on::text AS checked_on FROM wamo.directory WHERE id=$1',[uuid(req.params.id)])
+  const result=await db.query('SELECT *,(SELECT octet_length(photo) FROM wamo.venues v WHERE v.id=directory.id) AS photo_size,checked_on::text AS checked_on FROM wamo.directory WHERE id=$1',[uuid(req.params.id)])
   return result.rows[0]||fail(404,'Venue not listed')
  })
  api.register(async admin=>{
@@ -68,8 +68,9 @@ function build(db,key,cloud=false){
    const provided=Buffer.from(req.headers.authorization||'')
    if(secret.length!==provided.length||!timingSafeEqual(secret,provided))fail(401,'Enter the local admin key')
   })
+  require('./photos.cjs').routes(api,admin,db,uuid,fail)
   require('./ideas.cjs')(api,admin,db,field,uuid,fail)
-  admin.get('/venues',async()=> (await db.query(`SELECT v.*,v.checked_on::text AS checked_on,
+  admin.get('/venues',async()=> (await db.query(`SELECT v.id,v.name,v.city,v.address,v.category,v.source,v.outreach,v.published,v.agreement,v.archived,octet_length(v.photo) photo_size,v.checked_on::text AS checked_on,
    COALESCE((SELECT json_agg(o ORDER BY created_at DESC) FROM wamo.offers o WHERE o.venue_id=v.id),'[]'::json) offers
    FROM wamo.venues v ORDER BY updated_at DESC`)).rows)
   async function edit(req){
@@ -77,16 +78,17 @@ function build(db,key,cloud=false){
    if(!URL.canParse(source)||new URL(source).protocol!=='https:'||new URL(source).username||new URL(source).password)fail(400,'Provide a public HTTPS source')
    const status=b.outreach??'uncontacted'
    if(!['uncontacted','contacted','declined','partner','removed'].includes(status))fail(400,'Invalid status')
+   const photo=require('./photos.cjs').picture(b,fail)
    const args=[field(b.name,150),field(b.city,100),field(b.address,300),field(b.category,90),source,status!=='removed'&&b.published===true,status,status==='partner'?field(b.agreement,300):'']
    let result
    if(req.params.id){
     result=await db.query(`UPDATE wamo.venues SET name=$1,city=$2,address=$3,category=$4,source=$5,published=$6,outreach=$7,agreement=$8,updated_at=now(),
-    checked_on=CASE WHEN $10 THEN current_date ELSE checked_on END WHERE id=$9 RETURNING id`,[...args,uuid(req.params.id),b.rechecked===true])
-   }else result=await db.query('INSERT INTO wamo.venues(name,city,address,category,source,published,outreach,agreement) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',args)
+    photo=CASE WHEN $12 THEN $11 ELSE photo END,checked_on=CASE WHEN $10 THEN current_date ELSE checked_on END WHERE id=$9 AND NOT archived RETURNING id`,[...args,uuid(req.params.id),b.rechecked===true,photo,b.photo!==undefined])
+   }else result=await db.query('INSERT INTO wamo.venues(name,city,address,category,source,published,outreach,agreement,photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',[...args,photo])
    return result.rows[0]||fail(404,'Unknown venue')
   }
-  admin.post('/venues',edit)
-  admin.put('/venues/:id',edit)
+  admin.post('/venues',{bodyLimit:840000},edit)
+  admin.put('/venues/:id',{bodyLimit:840000},edit)
   admin.post('/venues/:id/offers',async req=>{
    const b=req.body||{}
    if(!Number.isInteger(b.discount)||b.discount<1||b.discount>100||![b.starts_on,b.ends_on].every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))fail(400,'Check dates and discount')

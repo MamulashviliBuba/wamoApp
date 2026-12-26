@@ -14,7 +14,7 @@ function createLive(){
  const venue=x=>x.venue_id?venues.find(v=>v.id===x.venue_id):x
  const name=x=>safe(x.title||x.name)
  const photo=x=>x.image||({'Café Stamba':'coffee','Funicular Restaurant':'dinner','Fabrika Tbilisi':'friends'}[x.name]||'evening')
- const image=x=>pic(/^[a-z]+$/.test(photo(x))?photo(x):'evening')
+ const image=x=>x.photo_size?`<img alt="" src="/api/${x.venue_id?"ideas":"venues"}/${x.id}/photo">`:x.photo_size===0?'<img alt="" src="/assets/logo.svg">':pic(/^[a-z]+$/.test(photo(x))?photo(x):'evening')
  const summary=x=>`<small>${x.venue_id?name(venue(x))+' · '+x.minutes+tr(' წთ',' min',' мин')+(x.budget==null?'':' · ≈ ₾'+x.budget+' / 2'):safe(x.city)+' · '+safe(x.category)}</small>`
  const status=x=>x.venue_id?tr('პაემნის იდეა','Date idea','Идея свидания'):x.partner?tr('წამოს პარტნიორი','Wamo partner','Партнёр Wamo'):tr('დამოუკიდებელი ჩანაწერი','Independent listing','Независимая запись')
  const favorite=x=>btn(icon('heart'),`liveWamo.like('${x.id}')`,'circle save '+(db.saved.includes(x.id)?'liked':''))
@@ -52,7 +52,7 @@ function createLive(){
   if(!x)return backBtn()+empty()+entry('places','map-pin','ადგილები')
   const v=venue(x)
   return `<div class="hero cover">${image(x)}<div class="between top">${backBtn()}${favorite(x)}</div><div><small>${status(x)}</small><h1>${name(x)}</h1>${summary(x)}</div></div>`+
-   `<small>${tr('საილუსტრაციო ფოტო','Illustrative image','Иллюстрация')}</small>`+
+   (x.photo_size!=null?'':`<small>${tr('საილუსტრაციო ფოტო','Illustrative image','Иллюстрация')}</small>`)+
    (x.venue_id?box(`<p class="live-description">${safe(x.description)}</p>`+entry(path(v),'store',name(v))):'')+
    mapLink(v)+`<a class="entry" href="${safe(v.source)}" rel="noopener noreferrer" target="_blank">${icon('external-link')} ${tr('ოფიციალური გვერდი','Official site','Официальный сайт')}</a>`+
    btn(icon('calendar-plus')+' კალენდარში დამატება',`liveWamo.plan('${x.id}')`,'cta')+
