@@ -37,7 +37,7 @@ await p.goto(base+'#date/1')
 await toggle.click()
 if(!await menu.isVisible())errors.push([width,'date menu'])
 }
-for(const width of [375,320,430,1100]){
+for(const width of [375,320,360,390,393,412,430,768,1100]){
 await p.setViewportSize({width,height:740})
 for(let route of routes){
 if(route==='date')route='date/1'
@@ -76,7 +76,18 @@ await p.goto(base+'#places')
 await p.waitForSelector('.search input')
 await p.fill('.search input','Terme')
 if(await p.locator('#results .card').count()!==1)errors.push('search')
-console.log(routes.length,'routes x 4 widths',JSON.stringify(errors.slice(0,10)))
+await p.evaluate(()=>{
+const plan=localPlanner.generate({prompt:'150'})
+if(!plan.ids.length||total(plan)>150)throw Error('budget')
+const events=stops(plan)
+events.slice(1).forEach((x,i)=>{if(new Date(x.when)-new Date(events[i].when)<(minutes(catalog[events[i].id])+30)*60000)throw Error('overlap')})
+if(!catalog.every(x=>x.price===Math.round(x.old*(100-x.off)/100)))throw Error('prices')
+recordSaving(1);sheet.close()
+})
+await p.reload()
+if(!await p.evaluate(()=>savings()===60&&db.version===2))errors.push('wallet')
+for(const lang of [1,2,0])await p.evaluate(l=>{pref('lang',l);pref('theme',l===1?'light':'dark');if(document.documentElement.lang!==['ka','en','ru'][l])throw Error('language')},lang)
+console.log(routes.length,'routes x 9 widths',JSON.stringify(errors.slice(0,10)))
 if(errors.length)process.exitCode=1
 }finally{await browser.close()}
 })()

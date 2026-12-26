@@ -1,5 +1,21 @@
 # Wamo / წამო
 
+## Run and review
+
+Open index.html directly. For a stable origin you can also run `python -m http.server 8000 --bind 127.0.0.1` from this directory and open http://127.0.0.1:8000/. Storage is separate for each origin. The standalone review.html has route links and a width, theme and language preview. Use fictitious details only.
+
+Run `npm ci` and `npm test` with Node and installed Chrome. The offline Playwright suite uses isolated contexts and refreshes five PNG previews. Run `node visual.cjs after` for a contact sheet and route screenshots. The before directory is a historical reference. Use `node flows.cjs` for additional functional checks.
+
+## Frontend
+
+Classic deferred-by-order scripts support file URLs without a bundler. state.js handles local defaults, tab state and UI enhancements. discovery.js covers the featured rail, filters, map and sample wallet. planning.js calculates the calendar and local itineraries. community.js contains post tools, partner demos and dashboard controls. locale.js provides a Georgian source dictionary alongside inline tr strings. design.css extends style.css. See DESIGN_SYSTEM.md and ROADMAP.md.
+
+The wamoDesign1 object now includes version 2 defaults. Existing recognized arrays and extra fields survive loading. Missing storage and invalid JSON fall back to demo values. Local storage is unencrypted and capacity limited. Uploaded photos are resized JPEG data URLs. A failed save shows feedback and leaves edits in memory. Settings offers a confirmed reset. Password fields are only used in demo forms. Preview query mode skips writes.
+
+Prices are fictitious. The local planner assumes one listed package per two guests, rounds up for odd groups and adds a 30 minute gap between stops. Availability, transit and dietary suitability are unverified. Replace localPlanner.generate and the loadDemo/save boundary for connected services. No payments, invitations, location tracking, account security, enforced audience controls or external reminders are provided. Translation coverage is partial. Sample photography illustrates the mood, not verified venue identity.
+
+## Original project notes
+
 Open index.html in a modern browser. Open review.html to jump to individual screens. No build or login is needed. Open this folder in VS Code to edit the files.
 
 - app.js contains the screens, hash navigation, forms and local state.
