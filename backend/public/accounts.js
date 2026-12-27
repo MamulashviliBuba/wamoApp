@@ -16,14 +16,14 @@ const accounts=(()=>{
   if(session.user){
    await couples.init(session.user.id)
    guest={saved:db.saved,dates:db.dates}
-   age=session.age;hasPhoto=session.photo
+   dob=session.dob||'';visible=!!session.is_public;shareId=session.share_id;age=session.age;hasPhoto=session.photo
    user=session.user;version=session.version
    Object.assign(db,{name:session.data.name,saved:session.data.saved,dates:session.data.dates})
   }
   window.addEventListener('beforeunload',e=>{if(pending||failure){e.preventDefault();e.returnValue=true}})
  }
  function status(){
-  return failure|| (pending?tr('ინახება…','Saving…','Сохранение…'):tr('პირადი ანგარიში','Private account','Личный аккаунт'))
+  return failure|| (pending?tr('ინახება…','Saving…','Сохранение…'):tr('შენახულია','Saved','Сохранено'))
  }
  function refresh(){document.querySelectorAll('.sync-state').forEach(el=>el.textContent=status())}
  function saveProfile(){
@@ -32,12 +32,12 @@ const accounts=(()=>{
    const guest=JSON.parse(localStorage.getItem('wamoLive1')||'{}')
    localStorage.setItem('wamoLive1',JSON.stringify({...guest,theme:db.theme,lang:db.lang}))
   }catch{}
-  const snapshot=structuredClone({owner:user.id,age,name:db.name,saved:db.saved,dates:db.dates})
+  const snapshot=structuredClone({owner:user.id,dob,name:db.name,saved:db.saved,dates:db.dates})
   pending++;refresh()
   queue=queue.then(async()=>{
    try{
     const result=await request('',{...snapshot,version})
-    version=result.version;failure=''
+    version=result.version;age=result.age;failure=''
    }catch(e){failure='Unsaved • '+e.message;toast(failure)}
    finally{pending--;refresh()}
   })
@@ -86,7 +86,7 @@ const accounts=(()=>{
    finally{button.disabled=false}
   }
  }
- let age=null,hasPhoto=false,editing=false,unavailable=false
+ let dob="",visible=false,shareId="",age=null,hasPhoto=false,editing=false,unavailable=false
  function gate(){
   if(unavailable)return box(btn(tr('სცადე ხელახლა','Retry sign-in','Повторить вход'),'location.reload()','cta'))
   const L=labels()
@@ -98,20 +98,20 @@ const accounts=(()=>{
    ${btn('<img src="/assets/google.svg" alt="" width="20" height="20">'+tr('Google-ით გაგრძელება','Continue with Google','Продолжить с Google'),'accounts.google(this)','google')}
    ${btn(L.register,"accounts.open('register')",'cta')}
    ${btn(L.login,"accounts.open('login')",'pill')}${choices}</main>`
-  if(age&&!editing)return ''
+  if(dob&&!editing)return ''
   return `<main data-page="setup" class="welcome-card"><h1>${tr('ჩემი პროფილი','Your profile','Ваш профиль')}</h1>
   <form id="firstProfile" onsubmit="event.preventDefault();accounts.finish(this)">
   <label class="portrait-picker"><img class="portrait" alt="" src="${hasPhoto?'/api/avatar':'/assets/logo.svg'}"><span>${icon('camera')}</span>
   ${tr('ფოტო (არასავალდებულო)','Photo (optional)','Фото (необязательно)')}<input type="file" accept="image/jpeg,image/png,image/webp" onchange="accounts.photo(this)"></label>
   ${btn(tr('ფოტოს წაშლა','Remove photo','Убрать фото'),'accounts.clearPhoto(this.form)','remove-photo').replace('<button ','<button type="button" '+(hasPhoto?'':'hidden '))}
   ${input('nickname',tr('სახელი','Display name','Имя'),'text',db.name)}
-  ${!age||page==='settings'?`<label>${tr('ასაკი · პირადი','Age · private','Возраст · личное')}<input type="number" name="age" value="${age||''}" required min="1" max="120"></label>`:''}
-  ${age||couples.linked?'':`<label>${tr('პარტნიორი','Partner','Партнёр')}<select name="partner">
+  ${!dob||page==='settings'?`<label>${dobLabel()}<input type="date" name="dob" autocomplete="bday" value="${safe(dob)}" required max="${today()}"></label>`:''}
+  ${dob||couples.linked?'':`<label>${tr('პარტნიორი','Partner','Партнёр')}<select name="partner">
   <option value="">${tr('მოგვიანებით','Skip for now','Позже')}</option>
   <option value="invite">${tr('მოწვევა','Invite my partner','Пригласить партнёра')}</option>
   <option value="accept">${tr('კოდის შეყვანა','I have a code','У меня есть код')}</option></select></label>`}
   <p role="alert"></p><button type="submit" class="cta">${tr('შენახვა','Save and continue','Сохранить')}</button></form>
-  ${age?btn(tr('გაუქმება','Cancel','Отмена'),'accounts.edit(false)'):btn(L.logout,'accounts.logout()')}</main>`
+  ${dob?btn(tr('გაუქმება','Cancel','Отмена'),'accounts.edit(false)'):btn(L.logout,'accounts.logout()')}</main>`
  }
  function clearPhoto(form){
   form.querySelector('.remove-photo').hidden=true
@@ -144,9 +144,9 @@ const accounts=(()=>{
   try{
    await queue
    if(!name||name.length>80)throw Error('Enter a name up to 80 characters.')
-   const result=await request('',{owner:user.id,version,name,age:Number(f.age?.value??age),photo:form.imageData,saved:db.saved,dates:db.dates})
-   const first=!age
-   age=Number(f.age?.value??age);db.name=name;version=result.version;editing=false;failure=''
+   const result=await request('',{owner:user.id,version,name,dob:f.dob?.value??dob,photo:form.imageData,saved:db.saved,dates:db.dates})
+   const first=!dob
+   dob=f.dob?.value??dob;age=result.age;visible=result.is_public;shareId=result.share_id;db.name=name;version=result.version;editing=false;failure=''
    if(form.imageData!==undefined)hasPhoto=!!form.imageData
    if(partner)history.replaceState(null,'','/#profile')
    if(first)await liveWamo.sync()
@@ -170,24 +170,73 @@ const accounts=(()=>{
    <div class="person-cover">${round('settings','settings',label,'person-gear')}</div>
    <div class="person-face">${hasPhoto?'<img src="/api/avatar" alt="">':safe(initials)||icon('user')}</div>
    <h1>${safe(db.name)}</h1>
-   ${btn(icon('pencil')+tr('პროფილის შეცვლა','Edit profile','Изменить профиль'),'accounts.edit()','person-edit')}
+   <div class="profile-actions">${btn(icon('pencil')+tr('პროფილის შეცვლა','Edit profile','Изменить профиль'),'accounts.edit()','person-edit')}${link('settings',icon('settings')+label,'settings-link')}</div>
    <div class="person-links">
    ${link('favorites',icon('heart')+`<b>${db.saved.length}</b><small>${tr('ფავორიტები','Favorites','Избранное')}</small>`)}
    ${link('calendar',icon('calendar-days')+`<b>${db.dates.length}</b><small>${tr('ჩემი პაემნები','My dates','Мои свидания')}</small>`)}
    </div></section>`
  }
+ const dobLabel=()=>tr('დაბადების თარიღი','Date of birth','Дата рождения')
+ const passwordLabel=()=>tr('პაროლის შეცვლა','Change password','Сменить пароль')
+ const emailLabel=()=>tr('ელფოსტის შეცვლა','Change email','Сменить почту')
+ function security(action,newEmail=''){
+  const pass=action==='password',code=action==='confirmEmail'
+  modal(pass?passwordLabel():emailLabel(),`<form id="security-form">`+
+   (pass?`<label>${tr('მიმდინარე პაროლი','Current password','Текущий пароль')}<input type="password" autocomplete="current-password" name="currentPassword" required></label>
+   <label>${tr('ახალი პაროლი','New password','Новый пароль')}<input type="password" autocomplete="new-password" name="newPassword" required minlength="8" maxlength="128"></label>
+   <label>${tr('გაიმეორე პაროლი','Confirm new password','Повторите пароль')}<input type="password" name="repeat" autocomplete="new-password" required></label>`:
+   (code?input('otp',tr('ელფოსტაზე მიღებული კოდი','Code sent to your new email','Код из письма')):input('newEmail',tr('ახალი ელფოსტა','New email','Новая почта'),'email')))+
+   `<p role="alert"></p><button class="cta">${code?labels().verify:pass?passwordLabel():emailLabel()}</button></form>`+
+   (pass?btn(labels().forgot,"accounts.open('forgot')"):''))
+  const form=$('#security-form')
+  form.onsubmit=async e=>{
+   e.preventDefault()
+   const data=Object.fromEntries(new FormData(form)),button=form.querySelector('button')
+   button.disabled=true
+   try{
+    if(pass&&data.repeat!==data.newPassword)throw Error(tr('პაროლები არ ემთხვევა','Passwords do not match','Пароли не совпадают'))
+    delete data.repeat
+    if(code)data.newEmail=newEmail
+    const result=await request(action,{owner:user.id,...data})
+    if(result.code)return security('confirmEmail',data.newEmail)
+    if(result.link)return modal(labels().verify,`<p>${tr('შეამოწმე ორივე საფოსტო ყუთი და მიჰყევი ინსტრუქციას.','Check both inboxes and follow the verification instructions. Reload after confirming.','Проверьте оба почтовых ящика и подтвердите смену адреса.')}</p>`)
+    if(code)return changed()
+    sheet.close();toast(tr('პაროლი შეიცვალა','Password changed','Пароль изменён'))
+   }catch(err){form.querySelector('[role=alert]').textContent=err.message}
+   finally{button.disabled=false}
+  }
+ }
+ async function visibility(value,button){
+  if(value===visible)return
+  button.disabled=true
+  try{
+   const r=await fetch('/api/visibility',{method:'PUT',headers:{'Content-Type':'application/json','X-Wamo':'1'},body:JSON.stringify({owner:user.id,visible:value})})
+   const result=await r.json()
+   if(!r.ok)throw Error(result.error)
+   visible=result.is_public;shareId=result.share_id;render(false)
+  }catch(e){button.disabled=false;toast(e.message)}
+ }
+ function privacy(){
+  const url=location.origin+'/p/'+shareId
+  return box(`<h2>${tr('პროფილის ხილვადობა','Profile visibility','Видимость профиля')}</h2>
+   <div class="visibility">${[tr('პირადი','Private','Личный'),tr('საჯარო','Public','Публичный')].map((text,i)=>`<button aria-pressed="${!!i===visible}" onclick="accounts.visibility(${!!i},this)">${icon(i?'globe':'lock')}${text}</button>`).join('')}</div>
+   <p>${tr('საჯარო ბმულზე მხოლოდ სახელი და ფოტო გამოჩნდება. ელფოსტა, ასაკი და გეგმები პირადია.','Anyone with a public link can see your name and photo only. Your email, birthday, age and plans stay private.','По публичной ссылке видны только имя и фото. Почта, дата рождения, возраст и планы скрыты.')}</p>
+   ${visible?`<a class="entry" href="${url}" target="_blank" rel="noopener">${icon('external-link')}${tr('პროფილის ნახვა','View public profile','Открыть профиль')}</a>
+   <input readonly aria-label="Profile link" onclick="this.select()" value="${url}">`:`<small>${tr('პირად რეჟიმში ძველი ბმული გაუქმდება.','Switching to private disables the old link.','Личный режим отключает прежнюю ссылку.')}</small>`}`,'private-info')
+ }
  function settings(){
   return `<div class="settings-title">${round('profile','arrow-left',tr('პროფილი','Profile','Профиль'))}<h1>${tr('პარამეტრები','Settings','Настройки')}</h1></div>`+
    box(`<h2>${tr('პირადი ინფორმაცია','Private details','Личные данные')}</h2>
    <div class="private-row">${icon('mail')}<div><small>${tr('ელფოსტა','Email','Почта')}</small><b>${safe(user.email)}</b></div></div>
-   <div class="private-row">${icon('lock-keyhole')}<div><small>${tr('ასაკი','Age','Возраст')}</small><b>${age}</b></div>
+   <div class="security-actions">${btn(emailLabel(),"accounts.security('emailChange')")}${btn(passwordLabel(),"accounts.security('password')")}</div>
+   <div class="private-row">${icon('cake')}<div><small>${dobLabel()}</small><b>${safe(dob)}</b><small>${tr('ასაკი','Age','Возраст')}</small><b>${age}</b></div>
    ${btn(tr('შეცვლა','Edit','Изменить'),'accounts.edit()')}</div>`,'private-info')+
-   box(`<p class="sync-state">${safe(status())}</p>`+
+   privacy()+box(`<p class="sync-state">${safe(status())}</p>`+
     (guest&&(guest.saved.length||guest.dates.length)?btn(tr('სტუმრის გეგმების კოპირება','Copy guest favorites and dates','Скопировать данные гостя'),'accounts.copyGuest()'):'')+
     (failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):'')+
     btn(icon('log-out')+labels().logout,'accounts.logout()','sign-out'),'private-info')
  }
- return {settings,get ready(){return !!user&&!!age&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
+ return {settings,visibility,security,get ready(){return !!user&&!!dob&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
  copyGuest(){
   if(!guest||!confirm(tr('დავაკოპირო სტუმრის მონაცემები?','Copy guest favorites and dates from this device to your account?','Скопировать данные гостя в аккаунт?')))return
   db.saved=[...new Set([...db.saved,...guest.saved])]

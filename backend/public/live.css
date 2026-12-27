@@ -85,3 +85,15 @@ dialog:has(#identity) .auth-actions button{min-height:44px;padding:8px 4px;backg
 .portrait-picker:focus-within{outline:2px solid var(--rose);border-radius:14px}
 #firstProfile .remove-photo{display:flex;margin:0 auto;background:none;border:0;font-size:13px;color:var(--sub)}
 #firstProfile .remove-photo[hidden]{display:none}
+
+.profile-actions,.security-actions,.visibility{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.profile-actions{padding:0 10px}.person .profile-actions .person-edit{margin:0}
+.settings-link{display:flex;align-items:center;gap:7px;border-radius:24px;border:1px solid var(--line);padding:8px 14px;font-weight:700}
+.settings-link svg{width:16px}.visibility{margin:14px 0}.visibility button,.security-actions button{flex:1 1 120px;white-space:normal;min-height:44px}
+.visibility [aria-pressed=true]{background:var(--gradient);color:white}
+.security-actions{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.private-info h2{margin-top:0}.private-row b{margin-bottom:5px}
+#security-form label{display:block;margin-bottom:14px}#security-form [role=alert]{color:var(--rose)}
+
+.profile-actions .settings-link,.person .profile-actions .person-edit{font-size:13px;padding:8px 11px;min-height:44px}
+.private-info .visibility{margin:8px 0}

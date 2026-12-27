@@ -39,6 +39,30 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   const item=attempts.get(ip)||{until:now+600000,n:0}
   attempts.set(ip,item)
   if(++item.n>25)fail(429,'Try again in ten minutes.')
+  if(['password','emailChange','confirmEmail'].includes(action)){
+   const u=await user(req,res)
+   const {owner,currentPassword,newPassword,newEmail,otp}=req.body||{}
+   if(!u||u.id!==owner)fail(401,'Sign in again')
+   if(action==='password'){
+    if(!currentPassword||typeof currentPassword!=='string'||typeof newPassword!=='string'||newPassword.length<8||newPassword.length>128||currentPassword===newPassword)fail(400,'Use a different password with 8–128 characters.')
+    await auth(req,res,'change-password',{currentPassword,newPassword,revokeOtherSessions:true})
+    return {ok:true}
+   }
+   if(typeof newEmail!=='string'||newEmail.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)||newEmail.toLowerCase()===u.email.toLowerCase())fail(400,'Enter a different email address.')
+   if(action==='confirmEmail'){
+    if(typeof otp!=='string'||!otp.trim())fail(400,'Enter the verification code.')
+    await auth(req,res,'email-otp/change-email',{newEmail,otp})
+    return {ok:true}
+   }
+   try{
+    await auth(req,res,'change-email',{newEmail,callbackURL:origin+'/#settings'})
+    return {link:true}
+   }catch(e){
+    if(e.statusCode!==400)throw e
+    await auth(req,res,'email-otp/request-email-change',{newEmail})
+    return {code:true}
+   }
+  }
   const {email,password,otp}=req.body||{}
   const name='Wamo member'
   if(typeof email!=='string'||email.length>254||!email.includes('@'))fail(400,'Check email')
@@ -92,10 +116,30 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   return res.type('image/jpeg').send(rows[0].avatar)
  })
  require('./couples.cjs')(api,db,fail,user,guard)
+ api.put('/api/visibility',async(req,res)=>{
+  guard(req)
+  const u=await user(req,res)
+  if(!u||u.id!==req.body?.owner)fail(401,'Sign in again')
+  if(typeof req.body.visible!=='boolean')fail(400,'Choose visibility')
+  const result=await db.query(`UPDATE wamo.profiles SET is_public=$2,
+    share_id=CASE WHEN $2 THEN share_id ELSE gen_random_uuid() END
+    WHERE owner=$1 AND dob IS NOT NULL RETURNING is_public,share_id`,[u.id,req.body.visible])
+  return result.rows[0]||fail(409,'Complete your profile first')
+ })
+ api.get('/p/:id',async(req,res)=>{
+  const {id}=req.params
+  if(!/^[a-f0-9-]{36}$/.test(id))fail(404,'Profile unavailable')
+  const {rows}=await db.query("SELECT data->>'name' AS name,avatar FROM wamo.profiles WHERE share_id=$1 AND is_public",[id])
+  if(!rows.length)fail(404,'Profile unavailable')
+  const {name,avatar}=rows[0]
+  const photo=avatar?.length?'data:image/jpeg;base64,'+avatar.toString('base64'):'/assets/logo.svg'
+  const escaped=name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  return res.header('X-Robots-Tag','noindex, nofollow').header('Content-Security-Policy',"default-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'").type('text/html; charset=utf-8').send(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wamo</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/live.css"></head><body><main class="welcome-card"><section class="person"><div class="person-cover"></div><div class="person-face"><img alt="" src="${photo}"></div><h1>${escaped}</h1><a href="/" class="pill">Wamo</a></section></main></body></html>`)
+ })
  api.get('/api/account',async(req,res)=>{
   const u=await user(req,res)
   if(!u)return {user:null}
-  const {rows}=await db.query('SELECT version,data,age,octet_length(avatar)>0 AS photo FROM wamo.profiles WHERE owner=$1',[u.id])
+  const {rows}=await db.query('SELECT version,data,dob::text AS dob,extract(year FROM age(current_date,dob))::int AS age,is_public,share_id,octet_length(avatar)>0 AS photo FROM wamo.profiles WHERE owner=$1',[u.id])
   return {user:{id:u.id,email:u.email},...(rows[0]||{version:0,data:{name:u.name==='Wamo member'?'':u.name,saved:[],dates:[]}})}
  })
  api.put('/api/account',{bodyLimit:1100000},async(req,res)=>{
@@ -105,11 +149,13 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   const {version,name,saved,dates}=req.body
   if(typeof name!=='string'||name.length>150||!Array.isArray(saved)||!saved.every(x=>typeof x==='string')||
     !Array.isArray(dates)||!dates.every(x=>typeof x?.when==='string'&&(!x.stops||Array.isArray(x.stops)&&x.stops.every(s=>s&&Number.isInteger(s.minutes)&&Number.isInteger(s.travel)&&(s.budget===null||Number.isInteger(s.budget)))))||!Number.isInteger(version))fail(400,'Invalid profile')
-  const {age,photo}=req.body
-  if(!name.trim()||!Number.isInteger(age)||age<1||age>120)fail(400,'Check name and age')
-  const args=[u.id,{name:name.trim(),saved,dates},age,require('./photos.cjs').picture({photo},fail)]
-  const result=version===0?await db.query('INSERT INTO wamo.profiles(owner,data,age,avatar) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING version',args):
-    await db.query('UPDATE wamo.profiles SET data=$2,age=$3,avatar=CASE WHEN $5 THEN $4 ELSE avatar END,version=version+1,updated_at=now() WHERE owner=$1 AND version=$6 RETURNING version',[...args,photo!==undefined,version])
+  const {dob,photo}=req.body
+  const date=new Date(dob+'T00:00:00Z'),now=new Date()
+  if(typeof dob!=='string'||!/^\d{4}-\d\d-\d\d$/.test(dob)||!Number.isFinite(+date)||date.toISOString().slice(0,10)!==dob||date>now||now.getUTCFullYear()-date.getUTCFullYear()>120)fail(400,'Enter a valid date of birth')
+  if(!name.trim())fail(400,'Enter your name')
+  const args=[u.id,{name:name.trim(),saved,dates},dob,require('./photos.cjs').picture({photo},fail)]
+  const result=version===0?await db.query('INSERT INTO wamo.profiles(owner,data,dob,avatar) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING version,share_id,is_public,extract(year FROM age(current_date,dob))::int AS age',args):
+    await db.query('UPDATE wamo.profiles SET data=$2,dob=$3,age=NULL,avatar=CASE WHEN $5 THEN $4 ELSE avatar END,version=version+1,updated_at=now() WHERE owner=$1 AND version=$6 RETURNING version,share_id,is_public,extract(year FROM age(current_date,dob))::int AS age',[...args,photo!==undefined,version])
   return result.rows[0]||fail(409,'Reload to see newer changes')
  })
 }
