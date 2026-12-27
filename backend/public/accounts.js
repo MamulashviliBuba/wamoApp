@@ -200,17 +200,45 @@ const accounts=(()=>{
  const emailLabel=()=>tr('ელფოსტის შეცვლა','Change email','Сменить почту')
  function security(action,newEmail=''){
   const pass=action==='password',code=action==='confirmEmail'
+  const show=tr('პაროლის ჩვენება','Show password','Показать пароль')
+  const hide=tr('პაროლის დამალვა','Hide password','Скрыть пароль')
+  function passwordField(name,title){
+   return `<div class="pw-group"><label for="pw-${name}">${title}</label>
+    <div class="pw-field"><input id="pw-${name}" name="${name}" type="password" required autocomplete="${name==='currentPassword'?'current-password':'new-password'}" ${name==='newPassword'?'minlength="8" maxlength="128" aria-describedby="pw-rule"':''}>
+    <button type="button" class="pw-eye" aria-label="${show}" aria-controls="pw-${name}">${icon('eye')}</button></div></div>`
+  }
+  const fields=()=>`<div class="password-fields">
+    ${passwordField('currentPassword',tr('მიმდინარე პაროლი','Current password','Текущий пароль'))}
+    ${passwordField('newPassword',tr('ახალი პაროლი','New password','Новый пароль'))}
+    <small id="pw-rule">${icon('info')}<span>${tr('გამოიყენე 8–128 სიმბოლო','Use 8–128 characters','Используйте 8–128 символов')}</span></small>
+    ${passwordField('repeat',tr('გაიმეორე ახალი პაროლი','Confirm new password','Повторите новый пароль'))}
+    </div>`
   modal(pass?passwordLabel():emailLabel(),`<form id="security-form">`+
-   (pass?`<label>${tr('მიმდინარე პაროლი','Current password','Текущий пароль')}<input type="password" autocomplete="current-password" name="currentPassword" required></label>
-   <label>${tr('ახალი პაროლი','New password','Новый пароль')}<input type="password" autocomplete="new-password" name="newPassword" required minlength="8" maxlength="128"></label>
-   <label>${tr('გაიმეორე პაროლი','Confirm new password','Повторите пароль')}<input type="password" name="repeat" autocomplete="new-password" required></label>`:
+   (pass?fields():
    (code?input('otp',tr('ელფოსტაზე მიღებული კოდი','Code sent to your new email','Код из письма')):input('newEmail',tr('ახალი ელფოსტა','New email','Новая почта'),'email')))+
    `<p role="alert"></p><button class="cta">${code?labels().verify:pass?passwordLabel():emailLabel()}</button></form>`+
-   (pass?btn(labels().forgot,"accounts.open('forgot')"):''))
+   (pass?btn(labels().forgot,"accounts.open('forgot')","pw-forgot"):''))
   const form=$('#security-form')
+  if(pass){
+   const heading=sheet.querySelector('.between h2')
+   heading.insertAdjacentHTML('afterbegin',`<span>${icon('key-round')}</span>`)
+   sheet.querySelector('.between .circle').setAttribute('aria-label',tr('დახურვა','Close','Закрыть'))
+   icons()
+   for(const toggle of form.querySelectorAll('.pw-eye')){
+    const input=toggle.previousElementSibling
+    toggle.onclick=()=>{
+     const reveal=input.type==='password'
+     input.type=reveal?'text':'password'
+     toggle.setAttribute('aria-label',reveal?hide:show)
+     toggle.innerHTML=icon(reveal?'eye-off':'eye')
+     icons()
+    }
+   }
+   form.oninput=()=>{form.querySelector('[role=alert]').textContent=''}
+  }
   form.onsubmit=async e=>{
    e.preventDefault()
-   const data=Object.fromEntries(new FormData(form)),button=form.querySelector('button')
+   const data=Object.fromEntries(new FormData(form)),button=form.querySelector('.cta')
    button.disabled=true
    try{
     if(pass&&data.repeat!==data.newPassword)throw Error(tr('პაროლები არ ემთხვევა','Passwords do not match','Пароли не совпадают'))
