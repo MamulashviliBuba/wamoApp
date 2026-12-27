@@ -22,7 +22,7 @@ function createLive(){
  const promo=x=>!x.stops&&discount(x)?'<span class="cut">'+icon('tag')+' −'+discount(x)+'%</span>':''
  const arrow=()=>'<span class="arrow">'+icon('arrow-up-right')+'</span>'
  const caption=x=>x.stops?mins(x.minutes):safe(x.category)
- const tile=x=>`<div class="live-tile">${link(path(x),'<div class="scene">'+image(x)+promo(x)+'<span>'+icon(x.stops?'clock':'map-pin')+caption(x)+'</span></div><article><b>'+name(x)+'</b><div class="between"><strong>'+(amount(x)||safe(x.city)||stopCount(x.stops?.length||0))+'</strong>'+arrow()+'</div></article>','card')}${favorite(x)}</div>`
+ const tile=exploreCard
  const blank=(i,h,t)=>'<section class="nothing"><span>'+icon(i)+'</span><b>'+h+'</b><p>'+t+'</p></section>'
  const empty=()=>blank('search','შედეგი ვერ მოიძებნა','შეცვალე ძებნის პირობები')
  const cards=xs=>xs.length?'<div class="grid">'+xs.map(tile).join('')+'</div>':empty()
@@ -30,31 +30,88 @@ function createLive(){
  const heroCard=x=>`<div class="slide">${link(path(x),image(x)+'<div class="between"><span class="hero-kicker">'+(discount(x)?'დღის შეთავაზება':x.stops?'დღის იდეა':'აღმოაჩინე ადგილი')+'</span>'+promo(x)+'</div><div class="hero-info"><h1>'+name(x)+'</h1>'+summary(x)+'</div><div class="between"><strong>'+(amount(x)||safe(x.city)||'')+'</strong><span class="see">ნახვა '+icon('arrow-right')+'</span></div>','hero')}</div>`
  const section=(text,url,kicker='აღმოაჩინე')=>'<div class="between section"><div><small class="kicker">'+kicker+'</small><h2>'+text+'</h2></div>'+link(url,'ყველა '+icon('arrow-right'),'pink')+'</div>'
  const strip=xs=>'<div class="scroll photo-strip">'+xs.map(tile).join('')+'</div>'
- function home(){
-  const sale=venues.filter(discount).sort((a,b)=>discount(b)-discount(a))
-  const focus=[...new Set([...ideas,...sale,...venues])].slice(0,5)
-  const date=new Date(),months='იანვარი თებერვალი მარტი აპრილი მაისი ივნისი ივლისი აგვისტო სექტემბერი ოქტომბერი ნოემბერი დეკემბერი'.split(' ')
-  const weekday='კვირა ორშაბათი სამშაბათი ოთხშაბათი ხუთშაბათი პარასკევი შაბათი'.split(' ')[date.getDay()]
-  return '<div class="intro"><small class="kicker">'+date.getDate()+' '+months[date.getMonth()]+' · '+weekday+'</small><h1>რა ვქნათ დღეს?</h1><p>იპოვე იდეალური პაემანი ერთად 💗</p></div>'+
-   nextDates(1)+(focus.length?'<div class="feature"><div class="rail">'+focus.map(heroCard).join('')+'</div></div>':'')+
-   '<div class="duet">'+link('random',icon('dices')+'<b>შემირჩიე პაემანი</b><span>მითხარი ბიუჯეტი და განწყობა, დანარჩენი მე მომანდე.</span>')+
-   link('ai-planner',icon('sparkles')+'<b>დღის დამგეგმავი</b><span>შეადგინე შენი გეგმა — აირჩიე ადგილები და დრო.</span>')+'</div>'+
-   '<div class="scroll topics">'+[['feed','sparkles','ყველა'],['places','map-pin','ადგილები'],['deals','tag','ფასდაკლებები'],['favorites','heart','რჩეული'],['map','map','რუკა']].map(([p,i,t])=>link(p,icon(i)+t)).join('')+'</div>'+
-   (sale.length?section('რჩეული შეთავაზებები','deals','შემოთავაზებები')+strip(sale):'')+
-   (ideas.length?section('ახლა პოპულარული','feed','ტოპ იდეები')+strip(ideas.slice(0,6)):'')+
-   (db.saved.length?section('შენახული იდეები','favorites','შენი არჩევანი')+all.filter(x=>db.saved.includes(x.id)).slice(0,4).map(rowCard).join(''):'')+
-   section('ადგილები','places','აღმოაჩინე')+cards(venues.slice(0,6))+
-   '<small>ფოტოები საილუსტრაციოა</small>'+entry('map','map','რუკაზე ნახვა')+
-   section('წყვილების ისტორიები','community','საზოგადოება')+'<div id="story-preview"></div>'+
-   (sale.length?section('ფასდაკლებები','deals','ყველა შეთავაზება')+sale.map(rowCard).join(''):'')+buildDay()
+ // Only public venue identifiers are kept in this tab. Notes stay in the private editor.
+ let selection=[]
+ const selectionKey=()=>'wamo-stops:'+accounts.viewer
+ function restoreSelection(){
+  try{
+   const items=JSON.parse(sessionStorage.getItem(selectionKey())||'[]')
+   if(Array.isArray(items))selection=[...new Set(items)].filter(k=>venues.some(v=>v.id===k)).slice(0,20)
+  }catch{}
  }
+ function remember(){
+  try{sessionStorage.setItem(selectionKey(),JSON.stringify(selection))}catch{}
+ }
+ function addStop(x){
+  const chosen=selection.includes(x.id)
+  return `<button class="add-stop" data-stop="${x.id}" aria-pressed="${chosen}" onclick="liveWamo.toggleStop('${x.id}')">${icon(chosen?'check':'plus')}${chosen?tr('დამატებულია','Added','Добавлено'):tr('გეგმაში','Add to date','В план')}</button>`
+ }
+ function toggleStop(key){
+  if(selection.includes(key))selection=selection.filter(k=>k!==key)
+  else if(selection.length<20&&venues.some(x=>x.id===key))selection.push(key)
+  else return toast(tr('მაქსიმუმ 20 გაჩერება','Maximum 20 stops','Максимум 20 мест'))
+  remember()
+  const v=venues.find(x=>x.id===key)
+  for(const b of document.querySelectorAll('[data-stop]'))if(b.dataset.stop===key)b.outerHTML=addStop(v)
+  const tray=$('#plan-tray')
+  if(tray)tray.innerHTML=trayContent()
+  icons()
+ }
+ function trayContent(){
+  return selection.length?`<button onclick="liveWamo.openSelection()" class="tray-action">${icon('route')}<b>${stopCount(selection.length)}</b><span>${tr('გეგმის ნახვა','Review date','Мой план')}</span>${icon('chevron-right')}</button>`:''
+ }
+ function tray(){
+  return ['home','search','places','favorites','business','feed','map','random','deals','calendar','ai-planner','assistant'].includes(page)?'<div id="plan-tray">'+trayContent()+'</div>':''
+ }
+ function seedStops(vs){
+  return vs.map((v,i)=>({venue_id:v.id,activity:v.name,minutes:60,travel:i?15:0,budget:null}))
+ }
+ function openSelection(){
+  const vs=selection.map(k=>venues.find(x=>x.id===k)).filter(Boolean)
+  if(!vs.length)return go('places')
+  custom(null,-1,null,{heading:vs.map(x=>x.name).join(' → ').slice(0,130),stops:seedStops(vs),fromTray:true})
+ }
+ function exploreCard(x){
+  return '<div class="live-tile">'+link(path(x),'<div class="scene">'+image(x)+promo(x)+'<span>'+icon(x.stops?'clock':'map-pin')+caption(x)+'</span></div><article><b>'+name(x)+'</b><small>'+(amount(x)||safe(x.city)||stopCount(x.stops?.length||0))+'</small></article>','card')+favorite(x)+(x.stops?'':addStop(x))+'</div>'
+ }
+ function featureCard(x){
+  const tag=x.stops?tr('დღის იდეა','Date idea','Идея дня'):tr('აღმოაჩინე','Spotlight','Открытие')
+  return `<div class="slide">${link(path(x),image(x)+'<div class="hero-line"><span>'+icon('sparkles')+tag+'</span>'+promo(x)+'</div><div class="feature-copy"><h1>'+name(x)+'</h1>'+summary(x)+'</div><div class="hero-line"><span class="hero-link">'+tr('დეტალები','Explore','Подробнее')+icon('arrow-up-right')+'</span></div>','hero')}${favorite(x)}</div>`
+ }
+ function home(){
+  const focus=[...ideas,...venues].slice(0,5)
+  const sale=venues.filter(discount).sort((a,b)=>discount(b)-discount(a))
+  const shortcuts=[['places','map-pin',tr('ადგილები','Places','Места')],['feed','sparkles',tr('იდეები','Ideas','Идеи')],['deals','ticket-percent',tr('აქციები','Offers','Скидки')],['favorites','heart',tr('რჩეული','Saved','Избранное')]]
+  const choices=venues.filter(x=>x.city===venues[0]?.city).slice(0,2)
+  return '<div class="welcome-line"><div><small>'+tr('გამარჯობა','Hello','Привет')+(db.name?', '+safe(db.name.split(' ')[0]):'')+'</small><h1>'+tr('სად წავიდეთ?','Where to?','Куда пойдём?')+'</h1></div>'+round('map','map',tr('რუკა','Map','Карта'))+'</div>'+
+   nextDates(1)+(focus.length?'<div class="feature"><div class="rail">'+focus.map(featureCard).join('')+'</div><div class="dots">'+focus.map((_,i)=>'<i class="'+(i?'':'current')+'"></i>').join('')+'</div></div>':'')+
+   '<div class="launch">'+link('ai-planner',icon('route')+'<span>'+tr('დაგეგმე დღე','Plan a day','План дня')+'</span>')+link('random',icon('dices')+'<span>'+tr('სიურპრიზი','Surprise me','Сюрприз')+'</span>')+'</div>'+
+   '<div class="shortcuts">'+shortcuts.map(([p,i,t])=>link(p,'<span>'+icon(i)+'</span>'+t)).join('')+'</div>'+
+   (ideas.length?section(tr('პაემნის იდეები','Date ideas','Идеи свиданий'),'feed','')+strip(ideas.slice(0,6)):
+   choices.length>1?sample(choices):'')+
+   (sale.length?section('შეთავაზებები','deals','')+strip(sale):'')+
+   section(tr('ადგილები','Places','Места'),'places','')+cards(venues.slice(0,4))+
+   '<small class="photo-note">'+tr('ფოტოები საილუსტრაციოა','Images are illustrative','Фото для иллюстрации')+'</small>'+
+   section(tr('ჩვენი ამბები','Our stories','Наши истории'),'community','')+'<div id="story-preview"></div>'
+ }
+ function sample(vs){
+  return '<section class="sample"><div class="between"><h2>'+tr('ერთი დღე ორისთვის','A day for two','День вдвоём')+'</h2>'+icon('heart')+'</div>'+
+   vs.map((v,i)=>link(path(v),image(v)+'<div><small>'+['16:00','17:15'][i]+'</small><b>'+name(v)+'</b></div>'+icon('chevron-right'),'sample-step')).join('')+
+   '<p>'+tr('გეგმის ნიმუში · დრო სავარაუდოა','Sample itinerary · Times are estimates','Пример плана · Время примерное')+'</p>'+
+   btn(icon('sliders-horizontal')+tr('მოირგე გეგმა','Customize date','Изменить план'),'liveWamo.sampleDay()','primary')+'</section>'
+ }
+ function sampleDay(){
+  const vs=venues.filter(x=>x.city===venues[0]?.city).slice(0,2)
+  custom(null,-1,null,{heading:tr('ერთი დღე ორისთვის','A day for two','День вдвоём'),start:'16:00',stops:seedStops(vs)})
+ }
+
  function smallHead(t,sub=''){
   return '<div class="tiny-head">'+backBtn()+'<div><b>'+t+'</b><small>'+sub+'</small></div></div>'
  }
  function headline(k,t,sub='',action=''){
   return '<div class="between intro"><div><small class="kicker">'+k+'</small><h1>'+t+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+action+'</div>'
  }
- const dice=()=>link('random',icon('dices')+'<span>შემირჩიე პაემანი</span>','roll')
+
  function top(){
   const sub={'business-panel':['ბიზნესის პანელი','განაცხადები და მათი სტატუსი'],couple:['წყვილის ანგარიში','საერთო გეგმები და მოგონებები'],random:['🎲 შემირჩიე პაემანი','მითხარი პრეფერენციები — მე შევარჩევ'],'ai-planner':['✨ პაემნის დამგეგმავი','მომიყევი რა გინდა — შევადგინოთ გეგმა'],games:['თამაშები','ითამაშე ინტერნეტის გარეშეც'],assistant:['ასისტენტი','აღმოაჩინე ახალი იდეები'],notifications:['შეტყობინებები','შენი სიახლეები ერთ სივრცეში'],archive:['არქივი','შენი შენახული მოგონებები'],suggest:['ბიზნესის დამატება','უფასო განაცხადი'],subscription:['ჩემი გამოწერა','სტატუსი, გეგმები და გადახდები'],map:['📍 რუკა',venues.length+' ადგილი რუკაზე']}
   if(sub[page])return smallHead(...sub[page])
@@ -75,7 +132,7 @@ function createLive(){
   return `<select aria-label="${label}" onchange="liveWamo.facet('${key}',this.value)"><option value="">${label}</option>${values.map(v=>`<option ${filters[key]===v?'selected':''}>${safe(v)}</option>`).join('')}</select>`
  }
  function refine(){
-  return '<div class="refine">'+options('city','ქალაქი',cities())+options('mood','განწყობა',moods())+
+  return btn(icon('heart')+tr('მხოლოდ რჩეული','Saved only','Только избранное'),'liveWamo.facet(\'savedOnly\','+(!filters.savedOnly)+')',filters.savedOnly?'chosen':'')+'<div class="refine">'+options('city','ქალაქი',cities())+options('mood','განწყობა',moods())+
    options('sort','დალაგება',['სახელით','ფასდაკლებით',...(['feed','search'].includes(page)?['ფასით','ხანგრძლივობით']:[])])+'</div>'+
    '<div class="scroll">'+[['grid','layout-grid','ბადე'],['list','list','სია'],['map','map','რუკა']].map(([v,i,t])=>btn(icon(i)+t,"liveWamo.facet('layout','"+v+"')",layout()===v?'selected':'')).join('')+
    btn(icon('rotate-ccw')+' გასუფთავება','liveWamo.clear()')+'</div>'
@@ -83,6 +140,7 @@ function createLive(){
  function layout(){return filters.layout||(page==='map'?'map':'grid')}
  function result(){
   let xs=page==='feed'?ideas:page==='places'||page==='map'||page==='deals'?venues:all
+  if(filters.savedOnly)xs=xs.filter(x=>db.saved.includes(x.id))
   const terms=(filters.q||'').toLowerCase().trim().split(/\s+/)
   xs=xs.filter(x=>{
    const stops=x.stops||[],vs=stops.length?stops.map(venue):[x]
@@ -97,13 +155,13 @@ function createLive(){
   if(filters.sort==='ხანგრძლივობით')xs.sort((a,b)=>(a.minutes??Infinity)-(b.minutes??Infinity))
   const best=x=>x.stops?Math.max(...x.stops.map(s=>discount(venue(s)))):discount(x)
   if(filters.sort==='ფასდაკლებით')xs.sort((a,b)=>best(b)-best(a))
-  if(!xs.length)return empty()
+  if(!xs.length)return empty()+btn(tr('გასუფთავება','Reset filters','Сбросить'),'liveWamo.clear()','primary')
   if(layout()==='map'){
    const vs=[...new Set(xs.flatMap(x=>x.stops?x.stops.map(venue):[x]))]
    return '<div id="map-frame"><button class="map-start" onclick="liveWamo.mapAt(\''+vs[0].id+'\')">'+icon('map-pin')+' რუკის გახსნა · '+safe(vs[0].city)+'</button></div>'+vs.map(v=>box(link(path(v),'<b>'+name(v)+'</b>')+mapLink(v)+btn(icon('map')+' რუკაზე ნახვა',"liveWamo.mapAt('"+v.id+"')"))).join('')
   }
   if(page==='deals')return xs.flatMap(v=>v.offers.map(o=>offer(v,o))).join('')
-  if(layout()==='list')return xs.map(x=>link(path(x),image(x)+'<div><b>'+name(x)+'</b>'+summary(x)+'</div>'+icon('chevron-right'),'story-row')).join('')
+  if(layout()==='list')return xs.map(x=>'<div class="place-row">'+rowCard(x)+(x.stops?'':addStop(x))+'</div>').join('')
   return '<div class="between section"><b>შედეგები</b><small>'+xs.length+' შედეგი</small></div>'+cards(xs)
  }
  const upcoming=()=>[...db.dates,...couples.dates.map(d=>d.plan)].filter(e=>!e.done&&e.when>=stamp().slice(0,16)).sort((a,b)=>a.when.localeCompare(b.when))
@@ -119,24 +177,49 @@ function createLive(){
  }
  function progress(){
   const done=db.dates.filter(x=>x.done),rated=done.filter(x=>Number.isInteger(x.rating)&&x.rating>=1&&x.rating<=5)
-  return stats([[db.saved.length,'რჩეული'],[done.length,'დასრულებული'],[rated.length?(rated.reduce((n,e)=>n+Number(e.rating),0)/rated.length).toFixed(1)+' ★':'—','საშუალო შეფასება']])+(page==='profile'&&done.length?box(icon('award')+' '+(done.length>=10?'პაემნების ექსპერტი':done.length>=3?'მკვლევარი':'პირველი პაემანი')):'')
+  return stats([[done.length,tr('შეხვედრა','Completed','Встреч')],[new Set(done.flatMap(e=>e.stops?.map(s=>s.venue_id)||[e.key]).filter(Boolean)).size,tr('ადგილი','Places','Мест')],[rated.length?(rated.reduce((n,e)=>n+Number(e.rating),0)/rated.length).toFixed(1)+' ★':'—',tr('შეფასება','Rating','Оценка')]])+(page==='profile'&&done.length?box(icon('award')+' '+(done.length>=10?'პაემნების ექსპერტი':done.length>=3?'მკვლევარი':'პირველი პაემანი')):'')
+ }
+ function repeat(i){
+  const e=db.dates[i]
+  if(!e?.stops?.length)return
+  custom(null,-1,null,{heading:e.heading,start:e.when.slice(11,16),stops:e.stops})
+ }
+ function exportDate(i){
+  const e=db.dates[i]
+  if(!e||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.when))return
+  const start=new Date(e.when+':00+04:00')
+  const duration=e.stops?.reduce((n,s)=>n+s.minutes+s.travel,0)||60
+  const end=new Date(+start+duration*60000)
+  const date=d=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+  const clean=v=>String(v).replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c)
+  const label=e.heading||all.find(x=>x.id===e.key)?.name||'წამო'
+  const locations=(e.stops||[]).map(venue).filter(Boolean).map(v=>v.name+', '+v.address)
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wamo//Date//KA','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@wamoapp.onrender.com',
+   'DTSTAMP:'+date(new Date()),'DTSTART:'+date(start),'DTEND:'+date(end),'SUMMARY:'+clean(label),'LOCATION:'+clean(locations.join(' → ')),'END:VEVENT','END:VCALENDAR']
+  const fold=s=>Array.from(s).reduce((out,c,k)=>out+(k&&k%18===0?'\r\n ':'')+c,'')
+  const file=new Blob([lines.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})
+  const a=document.createElement('a')
+  a.download='Wamo-'+e.when.slice(0,10)+'.ics'
+  a.href=URL.createObjectURL(file);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }
  function finish(e,i){
-  return '<div class="story-actions">'+btn(icon(e.done?'rotate-ccw':'check-circle')+(e.done?'გეგმებში დაბრუნება':'დასრულება'),'liveWamo.complete('+i+')')+
+  return (!e.done?btn(icon('calendar-plus')+tr('ტელეფონის კალენდარი','Export to calendar','В календарь'),'liveWamo.exportDate('+i+')','repeat'):'')+(e.stops?.length?btn(icon('copy')+tr('გაიმეორე პაემანი','Plan again','Повторить'),'liveWamo.repeat('+i+')','repeat'):'')+'<div class="story-actions">'+btn(icon(e.done?'rotate-ccw':'check-circle')+(e.done?'გეგმებში დაბრუნება':'დასრულება'),'liveWamo.complete('+i+')')+
    (e.done?'<div class="rating">'+[1,2,3,4,5].map(n=>'<button aria-label="'+n+' ვარსკვლავი" class="'+(n<=e.rating?'rated':'')+'" onclick="liveWamo.complete('+i+','+n+')">'+icon('star')+'</button>').join('')+'</div>':'')+'</div>'
  }
  function planner(){
-  return ''+
+  return '<div class="planning-intro">'+icon('route')+'<h2>'+tr('შენი დღე, შენი ტემპით','Plan at your pace','День в вашем ритме')+'</h2><p>'+tr('აირჩიე დასაწყისი და გაჩერებები. დროს და ფასს შემდეგაც შეცვლი.','Choose a start time and stops. Adjust times and prices later.','Выбери время и места. Детали можно изменить позже.')+'</p></div>'+
    box(`<form id="route-plan" onsubmit="event.preventDefault();liveWamo.buildRoute(this)">
-   <textarea name="wishes" maxlength="300" placeholder="მაგ: ხვალ საღამოს მინდა რომანტიკული პაემანი 150 ლარის ფარგლებში"></textarea>
-   <div class="prompts">${['რომანტიკული საღამო','იაფი პაემანი 60 ლარამდე','გასეირნება და ყავა'].map((t,i)=>`<button type="button" onclick="this.form.wishes.value=this.textContent;this.form.budget.value='${[150,60,''][i]}'">${t}</button>`).join('')}</div><details><summary>პირობების შერჩევა</summary>
-   <label>ქალაქი<select name="city">${cities().map(x=>'<option>'+safe(x)+'</option>').join('')}</select></label>
+   <div class="start-fields"><label>${tr('დასაწყისი','Start','Начало')}<input type="time" name="start" required value="16:00"></label>
+   <label>${tr('გაჩერებები','Stops','Места')}<select name="count">${[1,2,3,4,5].map(n=>'<option '+(n===Math.min(2,venues.length)?'selected':'')+'>'+n+'</option>').join('')}</select></label></div>
+   <label>${tr('ქალაქი','City','Город')}<select name="city">${cities().map(x=>'<option>'+safe(x)+'</option>').join('')}</select></label>
+   <label>${tr('რა გაინტერესებს?','What interests you?','Что вам интересно?')}<input name="wishes" maxlength="200" placeholder="${safe(cats().slice(1,4).join(', '))}"></label>
+   <div class="scroll suggestions">${cats().slice(1,9).map(c=>'<button type="button" onclick="this.form.wishes.value=this.textContent;this.form.count.value=1">'+safe(c)+'</button>').join('')}</div>
+   <details><summary>${tr('ბიუჯეტი, დრო და განწყობა','Budget, time and mood','Бюджет, время и настроение')}</summary>
    <label>განწყობა<select name="mood"><option value="">ყველა</option>${moods().map(x=>'<option>'+safe(x)+'</option>').join('')}</select></label>
-   <label>გაჩერებები<select name="count">${[3,4,5,2,1].map(n=>'<option '+(n===Math.min(3,venues.length)?'selected':'')+'>'+n+'</option>').join('')}</select></label>
    ${input('budget','მაქსიმალური ბიუჯეტი ორისთვის (₾)','number','',false)}
    ${input('minutes','მაქსიმალური დრო (წუთი)','number','',false)}
    </details><button class="cta">${icon("wand-sparkles")} დაგეგმე</button></form>`)+
-   '<div id="route-answer">'+blank('sparkles','შეიყვანე იდეა','შეარჩიე განწყობა, დრო და ბიუჯეტი.')+'</div>'+buildDay()+entry('assistant','messages-square','წამოს ასისტენტი')
+   '<div id="route-answer"></div>'+buildDay()+entry('assistant','messages-square','წამოს ასისტენტი')
  }
  let proposed
  function buildRoute(form){
@@ -160,11 +243,11 @@ function createLive(){
     if(fits([...stops,next]))stops.push(next)
    }
   }
-  proposed=stops
+  proposed={heading:picked?.title||tr('ჩვენი დღე','Our day','Наш день'),start:f.start,stops}
   const target=$('#route-answer')
   if(stops.length!==count)form.querySelector('details').open=true
   target.innerHTML=stops.length===count?box('<h2>'+safe(picked?.title||f.city)+'</h2><small>'+(picked?'კატალოგის გეგმა':'დრო სავარაუდოა. გადაამოწმე მარშრუტი და სამუშაო საათები.')+'</small>'+
-   timeline(stops,'10:00')+btn('შეცვლა და შენახვა','liveWamo.useRoute()','cta')):box('ამ პირობებით საკმარისი ადგილები ვერ მოიძებნა. შეცვალე ბიუჯეტი ან გაჩერებების რაოდენობა.')
+   timeline(stops,f.start)+btn('შეცვლა და შენახვა','liveWamo.useRoute()','cta')):box('ამ პირობებით საკმარისი ადგილები ვერ მოიძებნა. შეცვალე ბიუჯეტი ან გაჩერებების რაოდენობა.')
   icons();target.scrollIntoView({block:'start'})
  }
  function assistant(){
@@ -179,10 +262,10 @@ function createLive(){
  const buildDay=()=>btn(icon('plus')+tr('შექმენი პაემანი','Build a date','Создать свидание'),'liveWamo.custom()','primary')
  function browse(){
   const t={deals:'წამოს შეთავაზებები',places:'ადგილები',search:'ძებნა',feed:tr('პაემნის იდეები','Date ideas','Идеи свиданий'),map:'რუკა'}[page]
-  return (page==='places'?headline('აღმოაჩინე ადგილები','სად წავიდეთ?','რესტორნები, კაფეები, ბუნება, კულტურა და სხვა'):page==='search'?headline('აღმოაჩინე',t):page==='map'||page==='deals'?'':title(t))+`<div class="search">${icon('search')}<input type="search" aria-label="ძებნა" placeholder="მოძებნე ადგილი, იდეა, მისამართი…" value="${safe(filters.q)}" oninput="liveWamo.search(this.value)"></div>`+
+  return (page==='places'?headline(tr('შენი მარშრუტი','Your route','Ваш маршрут'),tr('ადგილები','Places','Места'),tr('დაამატე ადგილები და ააწყვე შენი დღე.','Pick stops to build your day.','Добавляй места в план дня.'),round('map','map','რუკა')):page==='search'?headline('აღმოაჩინე',t):page==='map'||page==='deals'?'':title(t))+`<div class="search">${icon('search')}<input type="search" aria-label="ძებნა" placeholder="მოძებნე ადგილი, იდეა, მისამართი…" value="${safe(filters.q)}" oninput="liveWamo.search(this.value)"></div>`+
   `<div class="scroll">${cats().map((c,i)=>btn(safe(c||'ყველა'),`liveWamo.category(${i})`,(filters.cat||'')===c?'selected':'')).join('')}</div>`+
-  (page==='search'?'<details class="fold"><summary>ფილტრები</summary>'+refine()+'</details>':refine())+(page==='feed'?dateFilters():page==='search'?'<details><summary>ბიუჯეტი და დრო</summary>'+dateFilters()+'</details>':'')+
-  (page==='feed'&&!ideas.length?box(tr('პირველი იდეები მალე გამოჩნდება.','Date ideas are coming soon.','Скоро здесь появятся идеи.')+entry('places','map-pin','ადგილები')):`<div id="results">${result()}</div>`)+
+  (['search','places','feed'].includes(page)?'<details class="fold" '+(filters.expanded?'open':'')+' ontoggle="if(this.isConnected)filters.expanded=this.open"><summary>'+icon('sliders-horizontal')+tr('ფილტრები და ხედი','Filters and view','Фильтры и вид')+'</summary>'+refine()+'</details>':refine())+(page==='feed'?dateFilters():page==='search'?'<details><summary>ბიუჯეტი და დრო</summary>'+dateFilters()+'</details>':'')+
+  (page==='feed'&&!ideas.length?(venues.filter(x=>x.city===venues[0]?.city).length>1?sample(venues.filter(x=>x.city===venues[0]?.city).slice(0,2)):'')+box(tr('პირველი იდეები მალე გამოჩნდება.','Date ideas are coming soon.','Скоро здесь появятся идеи.')+entry('places','map-pin','ადგილები')):`<div id="results">${result()}</div>`)+
   (page==='search'?'<div id="story-preview"></div>'+entry('deals','tag','წამოს შეთავაზებები')+entry('random','dices','შემირჩიე პაემანი')+entry('ai-planner','sparkles','დაგეგმე'):'')
  }
  const offer=(v,o)=>box(`<strong class="gold">−${o.discount}% · ${safe(o.title)}</strong><p>${safe(o.terms)}</p><small>${o.starts_on} — ${o.ends_on}</small>`+link(path(v),name(v)+' →','pink'))
@@ -215,8 +298,8 @@ const stopCount=n=>n===1?tr("1 გაჩერება","1 stop","1 место"
   const add=btn(icon('calendar-plus')+' კალენდარში დამატება',`liveWamo.plan('${x.id}')`,'cta')
   if(!route.length){
    const linked=ideas.filter(i=>i.stops.some(s=>s.venue_id===x.id))
-   return hero+mapLink(x)+(x.hours?box(icon('clock')+' '+safe(x.hours)):'')+(x.phone?'<a class="entry" href="tel:'+safe(x.phone.replace(/[^+0-9]/g,''))+'">'+icon('phone')+' '+safe(x.phone)+'</a>':'')+`<a class="entry" href="${safe(x.source)}" rel="noopener noreferrer" target="_blank">${icon('external-link')} ${tr('ოფიციალური გვერდი','Official site','Официальный сайт')}</a>`+
-    customize+x.offers.map(o=>offer(x,o)).join('')+
+   return hero+'<div class="venue-actions">'+addStop(x)+customize+'</div>'+mapLink(x)+(x.hours?box(icon('clock')+' '+safe(x.hours)):'')+(x.phone?'<a class="entry" href="tel:'+safe(x.phone.replace(/[^+0-9]/g,''))+'">'+icon('phone')+' '+safe(x.phone)+'</a>':'')+`<a class="entry" href="${safe(x.source)}" rel="noopener noreferrer" target="_blank">${icon('external-link')} ${tr('ოფიციალური გვერდი','Official site','Официальный сайт')}</a>`+
+    x.offers.map(o=>offer(x,o)).join('')+
     `<h2>${tr('პაემნები ამ ადგილით','Dates with this stop','Свидания с этим местом')}</h2>`+
     (linked.length?cards(linked):entry('feed','heart',tr('ყველა პაემანი','Explore dates','Все свидания')))+add
   }
@@ -232,30 +315,38 @@ const stopCount=n=>n===1?tr("1 გაჩერება","1 stop","1 место"
  }
  function custom(key,index=-1,shared=null,seed=null){
   const old=shared?.plan||db.dates[index],x=all.find(i=>i.id===(old?.key||key))
-  const when=old?.when||((filters.day||today())+'T'+(x?.guide?.start||'10:00'))
+  const start=seed?.start||x?.guide?.start||'16:00'
+  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1)
+  const when=old?.when||((filters.day||(start<stamp().slice(11)?stamp(tomorrow).slice(0,10):today()))+'T'+start)
   modal(tr('დაგეგმე შენი დღე','Customize your day','Настроить день'),`<small>${shared?couples.label():local()}</small><form id="customDay">
    ${input('heading',tr('სათაური','Date title','Название'),'text',old?.heading||seed?.heading||x?.title||x?.name||'')}
-   ${input('day',tr('თარიღი','Date','Дата'),'date',when.slice(0,10))}
-   ${input('start',tr('დასაწყისი','Start','Начало'),'time',when.slice(11,16))}
-   <div class="day-builder"></div>${input('note','შენიშვნა','text',old?.note,false)}<button class="cta">${shared?couples.label():"კალენდარში დამატება"}</button></form>`)
+   <div class="start-fields">${input('day',tr('თარიღი','Date','Дата'),'date',when.slice(0,10))}
+   ${input('start',tr('დასაწყისი','Start','Начало'),'time',when.slice(11,16))}</div>
+   ${seed?'<small>'+tr('გადაამოწმე თარიღი, დრო და ფასები. ეს გეგმა ჯავშანი არ არის.','Check dates, times and prices. This plan does not reserve a table.','Проверь дату, время и цены. План не бронирует столик.')+'</small>':''}
+   <div class="route-summary" aria-live="polite"></div><div class="day-builder"></div>${input('note','შენიშვნა','text',old?.note,false)}<button class="cta">${shared?couples.label():"კალენდარში დამატება"}</button></form>`)
   const form=$('#customDay'),f=form.elements
-  const read=dayEditor(form.querySelector('.day-builder'),venues,seed?.stops||old?.stops||x?.stops||(x?[{venue_id:x.id,activity:x.name}]:[]),f.start,undefined,tr)
+  const read=dayEditor(form.querySelector('.day-builder'),venues,seed?.stops||old?.stops||x?.stops||(x?[{venue_id:x.id,activity:x.name}]:[]),f.start,(stops,summary)=>{
+   form.querySelector('.route-summary').textContent=stopCount(stops.length)+' · '+summary
+  },tr)
   form.onsubmit=e=>{
    e.preventDefault()
    const stops=read()
    if(!f.heading.value.trim()||stops.some(s=>!s.activity))return toast(tr('შეავსეთ ველები','Enter a title and activity at each stop','Заполните поля'))
-   const row={heading:f.heading.value.trim(),when:f.day.value+'T'+f.start.value,note:f.note.value,key:x?.id,stops}
+   const row={...(old?.done&&!shared?{done:true}:{}),heading:f.heading.value.trim(),when:f.day.value+'T'+f.start.value,note:f.note.value,key:x?.id,stops}
    if(shared){
     const button=form.querySelector('.cta')
     button.disabled=true
     couples.run(shared.id?'edit':'add',{...shared,plan:row}).finally(()=>button.disabled=false)
-   }else saveDate(row,index)
+   }else{
+    if(seed?.fromTray){selection=[];remember()}
+    saveDate(row,index)
+   }
   }
  }
  function saveDate(row,i){
   if(i===-1)db.dates.push(row);else db.dates[i]={...db.dates[i],...row}
   db.dates.sort((a,b)=>a.when.localeCompare(b.when));save();sheet.close()
-  if(page==='calendar'){filters.day=null;filters.past=!!row.done;paint(false)}else go('calendar')
+  if(page==='calendar'){filters.day=null;filters.past=!!(i!==-1&&row.done);paint(false)}else{routesCache.delete('#calendar');go('calendar')}
  }
 function plan(key,index=-1){
  const old=db.dates[index]
@@ -287,7 +378,7 @@ function diary(){
  const total=db.dates.length+couples.dates.length
  const bar=headline('კალენდარი','ჩემი პაემნები',(total-completed)+' დაგეგმილი · '+completed+' დასრულებული',btn(icon('plus'),'liveWamo.plan()','circle accent-btn'))+
  '<div class="segments">'+[false,true].map((x,i)=>btn(i?'დასრულებული':'დაგეგმილი',"liveWamo.stage("+x+")",past===x?'chosen':'')).join('')+'</div>'
- if(!total)return bar+blank('calendar-heart','ჯერ არ გაქვს დაგეგმილი პაემანი','აირჩიე იდეა ან შექმენი საკუთარი გეგმა')+sharedCalendar()+entry('feed','heart','პაემნის იდეები')
+ if(!total)return bar+blank('calendar-heart',tr('პირველი პაემანი','Your first date','Первое свидание'),tr('აირჩიე ადგილები და აქ შეინახე შენი გეგმა.','Choose your stops and save your plan here.','Выбери места и сохрани план здесь.'))+link('places',icon('map-pin')+tr('აირჩიე ადგილები','Choose places','Выбрать места'),'cta')+sharedCalendar()+entry('feed','heart','პაემნის იდეები')
  return bar+month([...db.dates.filter(d=>!!d.done===past),...(past?[]:couples.dates.map(d=>d.plan))])+(past?progress():budgetSummary()+sharedCalendar())+
  (couples.linked?'<h2>'+tr('პირადი','Private','Личное')+'</h2>':'')+
   db.dates.map((e,i)=>{
@@ -323,7 +414,7 @@ async function folders(){
  if(!names.includes(filters.folder))filters.folder=''
  target.innerHTML=options('folder','ყველა საქაღალდე',names)+items.filter(x=>!filters.folder||map.get(x.id)===filters.folder).map(x=>
  '<div class="folder-line">'+link(path(x),image(x)+'<div><b>'+name(x)+'</b><small>'+safe(map.get(x.id)||'საქაღალდის გარეშე')+'</small></div>','story-row')+
- '<button aria-label="საქაღალდე" data-item="'+x.id+'" class="circle">'+icon('folder-pen')+'</button>'+favorite(x)+'</div>').join('')
+ '<button aria-label="საქაღალდე" data-item="'+x.id+'" class="circle">'+icon('folder-pen')+'</button>'+favorite(x)+(x.stops?'':addStop(x))+'</div>').join('')
  target.querySelectorAll('[data-item]').forEach(el=>el.onclick=()=>{
   const item=el.dataset.item
   modal('საქაღალდე','<form id="folder-form"><label>სახელი<input maxlength="60" name="folder" list="folder-names" value="'+safe(map.get(item))+'"></label><datalist id="folder-names">'+names.map(n=>'<option value="'+safe(n)+'"></option>').join('')+'</datalist><small>საქაღალდიდან ამოსაღებად სახელი წაშალე.</small><button class="cta">შენახვა</button></form>')
@@ -342,15 +433,16 @@ function choices(k,t,list){
  return box('<b>'+t+'</b><div class="choice-grid">'+list.map((v,i)=>btn(safe(v),"liveWamo.facet('"+k+"',"+(filters[k]===i?'null':i)+")",filters[k]===i?'chosen':'')).join('')+'</div>','choice-panel')
 }
 function pick(){
- return choices('price','ბიუჯეტი',priceBands)+choices('vibe','განწყობა',moodBands)+choices('time','დრო',durationBands)+
+ return (ideas.length?choices('price','ბიუჯეტი',priceBands)+choices('vibe','განწყობა',moodBands)+choices('time','დრო',durationBands):
+  '<div class="planning-intro surprise-intro">'+icon('dices')+'<h2>'+tr('სად წავიდეთ?','Where to?','Куда пойдём?')+'</h2><p>'+tr('შემთხვევით შეარჩიე ადგილი და დაამატე შენს გეგმას.','Pick a place at random and add it to your date.','Выбери случайное место и добавь в план.')+'</p></div>'+choices('kind',tr('კატეგორია','Category','Категория'),cats().slice(1)))+
  btn(icon('dices')+' შემირჩიე პაემანი','liveWamo.pick()','cta')+
- '<div id="match">'+blank('heart','მონიშნე სასურველი პირობები','შეგიძლია რამდენიმე ველი ცარიელი დატოვო')+'</div>'+buildDay()
+ '<div id="match">'+(ideas.length?blank('heart','მონიშნე სასურველი პირობები','შეგიძლია რამდენიმე ველი ცარიელი დატოვო'):'')+'</div>'+buildDay()
 }
 function surprise(){
- const range=[[0,50],[50,100],[100,200],[200,Infinity]][filters.price]
- const time=[[0,60],[61,180],[181,360],[361,Infinity]][filters.time]
- const mood=['რომანტ','თავგადას','მშვიდ','სახალის','ლუქს','აქტიურ','სწავლ','ღამე'][filters.vibe]
- const pool=(ideas.length?ideas:venues).filter(x=>(!range||x.budget!=null&&x.budget>=range[0]&&x.budget<=range[1])&&
+ const range=ideas.length&&[[0,50],[50,100],[100,200],[200,Infinity]][filters.price]
+ const time=ideas.length&&[[0,60],[61,180],[181,360],[361,Infinity]][filters.time]
+ const mood=ideas.length&&['რომანტ','თავგადას','მშვიდ','სახალის','ლუქს','აქტიურ','სწავლ','ღამე'][filters.vibe]
+ const pool=(ideas.length?ideas:venues.filter(v=>filters.kind==null||v.category===cats()[filters.kind+1])).filter(x=>(!range||x.budget!=null&&x.budget>=range[0]&&x.budget<=range[1])&&
   (!time||x.minutes>=time[0]&&x.minutes<=time[1])&&(!mood||[x.guide?.mood,x.description,x.category,x.title].join(' ').includes(mood)))
  const available=pool.length>1?pool.filter(x=>x.id!==filters.last):pool
  const x=available[Math.floor(Math.random()*available.length)]
@@ -397,13 +489,14 @@ function paint(reset=true){
  if(gate){app.innerHTML=gate;icons();scrollTo(0,0);return}
  const standalone=['onboarding','intro','setup'].includes(page)
  const body=failed?box(btn(tr('სცადე ხელახლა','Retry','Повторить'),'liveWamo.sync()')):loading?box(tr('იტვირთება…','Loading…','Загрузка…')):screens[page]()
- app.innerHTML=standalone?body:'<main data-page="'+page+'">'+top()+body+'</main>'+navigation()+(!['date','business','games/snake','games/marble','random','subscription','suggest'].includes(page)?dice():'')
+ app.innerHTML=standalone?body:'<main data-page="'+page+'">'+top()+body+'</main>'+navigation()+tray()
  enhance();icons()
  const hue=Number(localStorage.getItem('wamoHue'))
  for(const img of document.querySelectorAll('header .brand img'))img.style.filter='hue-rotate('+hue+'deg)'
  if($('#saved-folders'))folders()
  if($('#advice'))stories.advice()
  if($('#stories'))stories.mount()
+ if(page==='calendar'&&filters.past&&!db.dates.some(d=>d.done))$('main').insertAdjacentHTML('beforeend',blank('check','დასრულებული პაემნები ჯერ არ არის','დასრულებული გეგმები აქ გამოჩნდება.'))
  if($('#story-preview'))stories.preview($('#story-preview'),filters.q||'')
  if(page==='subscription')membership.mount(true)
  if($('canvas'))previewGame()
@@ -417,7 +510,7 @@ async function sync(){
   const get=async url=>{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error();return r.json()}
   const [vs,xs]=await Promise.all([get('/api/venues'),get('/api/ideas')])
   if(n!==request)return
-  venues=vs;ideas=xs.filter(x=>x.stops.every(s=>venue(s)));all=[...ideas,...venues];failed=false
+  venues=vs;ideas=xs.filter(x=>x.stops.every(s=>venue(s)));all=[...ideas,...venues];restoreSelection();failed=false
  }catch{if(n!==request)return;failed=true}
  const first=!currentPath&&loading
  loading=false
@@ -433,7 +526,7 @@ window.addEventListener('touchend',e=>{
  if(pull&&end&&end.clientY-pull.clientY>100&&Math.abs(end.clientX-pull.clientX)<45&&!sheet.open&&scrollY<=0){toast('განახლება…');sync()}
  pull=null
 },{passive:true})
-return {custom,logo(n){localStorage.setItem('wamoHue',n);paint(false)},buildRoute,useRoute(){custom(null,-1,null,{heading:'ჩვენი დღე',stops:proposed})},
+return {custom,exportDate,repeat,toggleStop,openSelection,sampleDay,logo(n){localStorage.setItem('wamoHue',n);paint(false)},buildRoute,useRoute(){custom(null,-1,null,proposed)},
 prompt(q){const form=$('#chat-line');form.elements.q.value=q;this.ask(form)},
 ask(form){
  const words=form.elements.q.value.toLowerCase().trim().split(/\s+/)

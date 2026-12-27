@@ -93,7 +93,7 @@ const accounts=(()=>{
   const L=labels()
   const choices=languages()
   if(!user)return `<main class="welcome-card" data-page="login">
-   <div class="welcome-photo"><img src="/assets/evening.jpg" alt=""><img class="brandmark" src="/assets/logo.svg" alt="Wamo"></div>
+   <div class="welcome-photo"><img src="/assets/dinner.jpg" alt=""><img class="brandmark" src="/assets/logo.svg" alt="Wamo"></div>
    <h1 lang="ka">წამო</h1>
    ${preview.get('signin')==='retry'?'<p>Google sign-in was interrupted. Please try again.</p>':''}
    ${btn('<img src="/assets/google.svg" alt="" width="20" height="20">'+tr('Google-ით გაგრძელება','Continue with Google','Продолжить с Google'),'accounts.google(this)','google')}
@@ -284,7 +284,7 @@ const accounts=(()=>{
     (failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):'')+
     btn(icon('log-out')+labels().logout,'accounts.logout()','sign-out'),'private-info')
  }
- return {settings,visibility,security,get ready(){return !!user&&!!dob&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
+ return {settings,visibility,security,get viewer(){return user?.id},get ready(){return !!user&&!!dob&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
  copyGuest(){
   if(!guest||!confirm(tr('დავაკოპირო სტუმრის მონაცემები?','Copy guest favorites and dates from this device to your account?','Скопировать данные гостя в аккаунт?')))return
   db.saved=[...new Set([...db.saved,...guest.saved])]
