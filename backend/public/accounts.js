@@ -191,8 +191,8 @@ const accounts=(()=>{
    <h1>${safe(db.name)}</h1>
    <div class="profile-actions">${btn(icon('pencil')+tr('პროფილის შეცვლა','Edit profile','Изменить профиль'),'accounts.edit()','person-edit')}${link('settings',icon('settings')+label,'settings-link')}</div>
    <div class="person-links">
-   ${link('favorites',icon('heart')+`<b>${db.saved.length}</b><small>${tr('ფავორიტები','Favorites','Избранное')}</small>`)}
-   ${link('calendar',icon('calendar-days')+`<b>${db.dates.length}</b><small>${tr('ჩემი პაემნები','My dates','Мои свидания')}</small>`)}
+   ${link('favorites',`<span class="icon-label">${icon('heart')}<b class="icon-count">${db.saved.length}</b></span><small>${tr('ფავორიტები','Favorites','Избранное')}</small>`)}
+   ${link('calendar',`<span class="icon-label">${icon('calendar-days')}<b class="icon-count">${db.dates.length}</b></span><small>${tr('ჩემი პაემნები','My dates','Мои свидания')}</small>`)}
    </div></section>`
  }
  const dobLabel=()=>tr('დაბადების თარიღი','Date of birth','Дата рождения')

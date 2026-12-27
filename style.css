@@ -23,3 +23,13 @@ dialog{width:min(100%,510px);margin:auto auto 0;background:var(--panel);color:va
 @media(max-width:390px){.compact{font-size:12px;padding:9px}.hero small{font-size:12px}.scroll button{font-size:13px;padding:8px 12px}.box{padding:13px}}
 @media(max-width:350px){.venue-info{flex-wrap:wrap}.welcome{padding-inline:17px}.wrap .pill{font-size:12px}.brand img{width:30px}}
 input::file-selector-button,option,code,pre,kbd{font-family:var(--font-main)}
+
+/* Match the visible center of GeorgianMain glyphs to adjacent icons. */
+@font-face{font-family:WamoCentered;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;ascent-override:100%;descent-override:16%;line-gap-override:0%}
+@font-face{font-family:WamoCenteredLatin;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;ascent-override:94%;descent-override:22%;line-gap-override:0%}
+:root{--font-control:WamoCenteredLatin,var(--font-main)}
+:root:lang(ka){--font-control:WamoCentered,var(--font-main)}
+:is(button,.entry,.pill,.cta,.icon-label,.settings-link,.appearance h2,.partner-area h2):has(>svg){font-family:var(--font-control);align-items:center}
+.icon-label{display:inline-flex;justify-content:center;align-items:center;gap:7px}
+.icon-count{font-family:WamoCentered,var(--font-main);font-variant-numeric:tabular-nums}
+.icon-label>svg,.entry>svg,button>svg{flex-shrink:0;display:block}
