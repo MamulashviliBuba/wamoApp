@@ -52,13 +52,22 @@ const accounts=(()=>{
  function open(mode,notice=''){
   const L=labels(),code=['reset','verify'].includes(mode)
   const password=['login','register','reset'].includes(mode)
+  const intro={
+   register:tr('შექმენი ანგარიში და დაიწყე ახალი თავგადასავალი.','Create an account and start your next adventure.','Создайте аккаунт и начните новое приключение.'),
+   login:tr('მოხარული ვართ შენი დაბრუნებით.','Welcome back.','Рады вашему возвращению.'),
+   forgot:tr('შეიყვანე ელფოსტა პაროლის აღსადგენად.','Enter your email to reset your password.','Введите почту для восстановления пароля.'),
+   reset:tr('შეიყვანე ელფოსტაზე მიღებული კოდი და ახალი პაროლი.','Enter the code from your email and a new password.','Введите код из письма и новый пароль.'),
+   verify:tr('შეიყვანე ელფოსტაზე მიღებული კოდი.','Enter the code sent to your email.','Введите код, отправленный на вашу почту.')
+  }
   modal(L[mode],`<form id="identity">
-   ${input('email','Email','email',email)}
-   ${code?`<p>${tr('შეამოწმე ელფოსტა','Check your email for a code.','Проверьте почту.')}</p><label>${tr('კოდი','Code','Код')}<input name="otp" inputmode="numeric" autocomplete="one-time-code" required></label>`:''}
-   ${password?`<label>${tr('პაროლი','Password','Пароль')} · 8–128<input name="password" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" minlength="8" maxlength="128" required></label>`:''}
+   <p class="auth-intro">${intro[mode]||''}</p>
+   <label>Email<input type="email" name="email" value="${safe(email)}" autocomplete="email" placeholder="name@example.com" required></label>
+   ${code?`<label>${tr('კოდი','Code','Код')}<input name="otp" inputmode="numeric" autocomplete="one-time-code" required></label>`:''}
+   ${password?`<label>${tr('პაროლი','Password','Пароль')}<input name="password" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" minlength="8" maxlength="128" required>${mode==='login'?'':`<span class="auth-hint">${tr('8–128 სიმბოლო','8–128 characters','8–128 символов')}</span>`}</label>`:''}
    <p role="alert">${safe(notice)}</p><button class="cta">${L[mode]}</button></form>`+
-   (mode==='login'?btn(L.forgot,"accounts.open('forgot')")+btn(L.register,"accounts.open('register')"):btn(L.login,"accounts.open('login')"))+
-   (code?btn(L.resend,"accounts.resend('"+mode+"')"):''))
+   `<div class="auth-actions">${mode==='login'?btn(L.forgot,"accounts.open('forgot')")+`<div><span>${tr('არ გაქვს ანგარიში?','New to Wamo?','Нет аккаунта?')}</span>${btn(L.register,"accounts.open('register')")}</div>`:`<div><span>${mode==='register'?tr('უკვე გაქვს ანგარიში?','Already have an account?','Уже есть аккаунт?'):''}</span>${btn(L.login,"accounts.open('login')")}</div>`}`+
+   (code?btn(L.resend,"accounts.resend('"+mode+"')"):'')+'</div>')
+  sheet.querySelector('.between .circle').setAttribute('aria-label',tr('დახურვა','Close','Закрыть'))
   const form=$('#identity')
   form.onsubmit=async e=>{
    e.preventDefault()
