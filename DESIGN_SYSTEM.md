@@ -21,3 +21,5 @@ A featured slide combines photography, a price comparison and a separate heart b
 On every new or redesigned screen, center the visible text and digits vertically against the icon, including trailing chevrons. Use the shared .icon-label layout for inline groups, --font-control for labels and .icon-count for numbers. Center the combined icon and count above its caption. Keep icon-only controls centered without shifting the SVG. Avoid per-button offsets.
 
 Before shipping, check Georgian, English and Russian at phone widths in both themes. Inspect the visible shapes as well as the element boundaries. Check zero and multi-digit counts, button pairs, settings rows and theme switches.
+
+Include helper text with icons (such as the birthday privacy note), search and input fields, travel labels, navigation and section headings in alignment reviews. Inspect both single-line and wrapped copy. Use the shared control font for inline text and preserve the centered layout of stacked icons and captions.

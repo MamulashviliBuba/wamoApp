@@ -112,9 +112,14 @@ main.setup-card h1{font-size:clamp(24px,6vw,31px);line-height:1.25;margin:0 0 20
 .setup-field>svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--rose);width:19px;height:19px;pointer-events:none}
 #firstProfile .setup-field :is(input,select){height:52px;background-color:var(--panel);border:1px solid var(--line);padding:10px 12px 10px 46px;margin:0;border-radius:16px;font-weight:400;box-sizing:border-box}
 #firstProfile .setup-field :focus{outline:2px solid var(--rose);outline-offset:1px}
-#birthday-hint{display:flex;align-items:center;gap:6px;margin:7px 0 0}
+#firstProfile #birthday-hint{display:flex;align-items:center;gap:6px;margin:7px 0 0;font-family:var(--font-control);line-height:1.5}
 #birthday-hint svg{width:13px;height:13px;flex-shrink:0}
 #firstProfile .cta{margin:6px 0;min-height:52px;gap:9px}
 @media(max-height:700px){main.setup-card{padding-top:18px}.avatar-ring{width:92px}main.setup-card h1{margin-bottom:12px}#firstProfile .avatar-zone{margin-bottom:10px}}
 
 #firstProfile>label>small:not(#birthday-hint){display:inline}
+
+#firstProfile .setup-field input[type=date]::-webkit-date-and-time-value{text-align:left;line-height:1.4}
+main[data-page="login"].welcome-card>button.google{font-family:var(--font-control)}
+.private-row>div{display:grid;gap:3px}
+.private-row>div b{margin:0}
