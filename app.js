@@ -11,7 +11,7 @@ if(preview.has('preview')){
 let page,id,filters={},timer,stopGame,seen=[],gallery='',reply='',question=''
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const tr=(ka,en,ru)=>[ka,en,ru][db.lang],icon=n=>`<i data-lucide="${n}"></i>`,icons=()=>lucide.createIcons()
-function save(){if(preview.has("preview"))return;try{localStorage.setItem(onlineCatalog?'wamoLive1':'wamoDesign1',JSON.stringify(db))}catch{toast('მეხსიერება სავსეა')}}
+function save(){if(preview.has("preview")||onlineCatalog&&accounts.saveProfile())return;try{localStorage.setItem(onlineCatalog?'wamoLive1':'wamoDesign1',JSON.stringify(db))}catch{toast('მეხსიერება სავსეა')}}
 function toast(t){if(sheet.open){let el=sheet.querySelector('[role=status]');if(!el){el=document.createElement('p');el.setAttribute('role','status');sheet.append(el)}el.textContent=localText(t);el.scrollIntoView({block:'nearest'});return}clearTimeout(timer);$('output').textContent=localText(t);timer=setTimeout(()=>$('output').textContent='',2600)}
 const btn=(text,fn,cls='')=>`<button class="${cls}" onclick="${fn}">${text}</button>`
 const link=(to,text,cls='')=>`<a href="#${to}" class="${cls}">${text}</a>`

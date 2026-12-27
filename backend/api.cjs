@@ -11,7 +11,7 @@ function uuid(x){
  if(!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(x))fail(400,'Invalid ID')
  return x
 }
-function build(db,key,cloud=false){
+function build(db,key,cloud=false,authRequest){
  const api=fastify({bodyLimit:16384})
  const secret=Buffer.from('Bearer '+key)
  api.addHook('onRequest',async(req,res)=>{
@@ -30,10 +30,12 @@ function build(db,key,cloud=false){
   const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.ttf':'font/ttf','.woff2':'font/woff2'}[ext]
   if(mime)api.get(route,async(req,res)=>res.type(mime).send(fs.createReadStream(path.join(__dirname,filename))))
  }
+ require('./accounts.cjs')(api,db,fail,authRequest,cloud)
+ file('/accounts.js','public/accounts.js')
  file('/directory','public/directory.html')
  api.get('/',async(req,res)=>res.type('text/html; charset=utf-8').send(
   fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
-   .replace('src="data.js"','src="day.js"></script><script src="live.js"')
+   .replace('src="data.js"','src="accounts.js"></script><script src="day.js"></script><script src="live.js"')
    .replace('</head>','<link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/day.css"></head>')))
  for(const name of ['app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/'+name,'../'+name)
  file('/live.js','public/live.js')

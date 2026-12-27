@@ -2,7 +2,7 @@ const catalog=[]
 const tabs=[['home','house','მთავარი','Home','Главная'],['places','map-pin','ადგილები','Places','Места'],['search','search','ძებნა','Search','Поиск'],['feed','heart','იდეები','Ideas','Идеи'],['calendar','calendar','პაემნები','Dates','Даты'],['profile','user','პროფილი','Profile','Профиль']]
 function createLive(){
  let venues=[],ideas=[],all=[],loading=true,failed=false,request=0
- const local=()=>tr('მხოლოდ ამ მოწყობილობაზე','On this device only','Только на этом устройстве')
+ const local=()=>accounts.local()||tr('მხოლოდ ამ მოწყობილობაზე','On this device only','Только на этом устройстве')
  function load(){
   let d={}
   try{d=JSON.parse(localStorage.getItem('wamoLive1'))||{}}catch{}
@@ -146,7 +146,7 @@ function menu(){
  return `<aside id="main-menu" hidden>${link('home','<img src="assets/logo.svg" alt="">წამო','brand')}${[...tabs,['deals','tag','წამოს შეთავაზებები'],['random','dices','შემირჩიე პაემანი'],['map','map','რუკა'],['favorites','bookmark','ფავორიტები'],['games','gamepad-2','თამაშები'],['settings','settings','პარამეტრები']].map(([p,i,t,e,r])=>drawerItem(p,i,e?tr(t,e,r):t)).join('')}<a href="/manage">${icon('shield')} ${tr('მართვა','Manage','Управление')}</a></aside>`
 }
 function profileLive(){
- return title(safe(db.name||tr('პროფილი','Profile','Профиль')),local())+
+ return title(safe(db.name||tr('პროფილი','Profile','Профиль')),local())+accounts.panel()+
  box(`<form onsubmit="event.preventDefault();pref('name',this.elements.nickname.value.trim())">${input('nickname','სახელი','text',db.name,false)}<button>შენახვა</button></form>`)+
  entry('favorites','bookmark','ფავორიტები')+entry('calendar','calendar','ჩემი პაემნები')+entry('games','gamepad-2','თამაშები')+box(languages()+themes())+
  entry('onboarding','sparkles','წამო')+`<a class="entry" href="/manage">${icon('shield')} ${tr('მართვა','Manage','Управление')}</a>`
@@ -202,7 +202,7 @@ return {custom,async share(){
   else {await navigator.clipboard.writeText(url);toast(tr('ბმული დაკოპირდა','Link copied','Ссылка скопирована'))}
  }catch(e){if(e.name!=='AbortError')modal('Wamo','<p class="live-description">'+safe(url)+'</p>')}
 },slide(n){filters.slide=n;paint(false)},zoom(){modal('',`<img class="day-zoom" src="${safe($('.cover img').src)}" alt="">`)},
-limit(k,v){filters[k]=v;this.search(filters.q||'')},clear(){filters={};paint(false)},load,render:paint,menu,plan,sync,start(){paint();sync()
+limit(k,v){filters[k]=v;this.search(filters.q||'')},clear(){filters={};paint(false)},load,render:paint,menu,plan,sync,start(){paint();accounts.init().catch(()=>toast('Account unavailable • Guest mode')).finally(sync)
  window.addEventListener('focus',()=>{if(!loading&&!sheet.open&&page==='home')sync()})
  document.addEventListener('visibilitychange',()=>{if(page!=='home'&&!document.hidden&&!sheet.open&&!$('form'))sync()})
  window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
