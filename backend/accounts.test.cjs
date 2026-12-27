@@ -37,6 +37,18 @@ test('Accounts, recovery, cloud saves, partner invitations, isolation and shared
   const callback=await api.inject({url:'/account/callback?neon_auth_session_verifier=test',headers:{cookie:[google.headers['set-cookie']].flat()[0].split(';')[0]}})
   assert.equal(callback.headers.location,'/')
   assert(callback.cookies.some(c=>c.name==='__Host-wamo'))
+  for(const [locale,expected] of [['ka-GE','ka'],['en-GB','en'],['ru-RU','ru'],['fr-FR','en']]){
+   const first=await browser.newPage({locale,viewport:{width:375,height:740}})
+   await first.goto(url)
+   await first.waitForSelector('.flag-picker img',{timeout:5000})
+   assert.equal(await first.locator('html').getAttribute('lang'),expected)
+   assert(await first.locator('.flag-picker img').evaluateAll(xs=>xs.length===3&&xs.every(x=>x.naturalWidth>0)))
+   await first.click('.flag-picker [lang=ru]')
+   assert.equal(await first.locator('html').getAttribute('lang'),'ru')
+   await first.reload()
+   await first.waitForSelector('.flag-picker [lang=ru][aria-pressed=true]',{timeout:5000})
+   await first.close()
+  }
   const click=action=>p.click('button[onclick*="'+action+'"]')
   const submit=()=>p.click('#identity button')
   const fill=(k,v)=>p.fill('#identity [name='+k+']',v)

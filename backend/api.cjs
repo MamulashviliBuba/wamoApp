@@ -27,7 +27,7 @@ function build(db,key,cloud=false,authRequest){
  })
  function file(route,filename){
   const ext=path.extname(filename)
-  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.ttf':'font/ttf','.woff2':'font/woff2'}[ext]
+  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.ttf':'font/ttf','.woff2':'font/woff2'}[ext]
   if(mime)api.get(route,async(req,res)=>res.type(mime).send(fs.createReadStream(path.join(__dirname,filename))))
  }
  require('./accounts.cjs')(api,db,fail,authRequest,cloud)
@@ -38,7 +38,7 @@ function build(db,key,cloud=false,authRequest){
   fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
    .replace('src="data.js"','src="couples.js"></script><script src="accounts.js"></script><script src="day.js"></script><script src="live.js"')
    .replace('</head>','<link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/day.css"></head>')))
- for(const name of ['app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/'+name,'../'+name)
+ for(const name of ['app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/'+name,'../'+name)
  file('/live.js','public/live.js')
  file('/live.css','public/live.css')
  if(fs.existsSync(path.join(__dirname,'../assets/fonts/georgianMain.ttf'))){
@@ -48,7 +48,11 @@ function build(db,key,cloud=false,authRequest){
  file('/manage','public/manage.html')
  for(const n of ['day.js','day.css','directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
  if(!cloud)file('/demo/','../index.html')
- if(!cloud)for(const n of ['app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css'])file('/demo/'+n,'../'+n)
+ if(!cloud)for(const n of ['app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/demo/'+n,'../'+n)
+ for(const flag of ['Flag_of_Georgia.svg.webp','Flag_of_the_United_Kingdom.svg.webp','Flag_of_Russia.svg.webp']){
+  file('/assets/flags/'+flag,'../assets/flags/'+flag)
+  if(!cloud)file('/demo/assets/flags/'+flag,'../assets/flags/'+flag)
+ }
  for(const n of fs.readdirSync(path.join(__dirname,'../assets'))){
   if(!cloud)file('/demo/assets/'+n,'../assets/'+n)
   if(n==='logo.svg'||n==='lucide.min.js'||n.endsWith('.jpg')||n.endsWith('.woff2'))file('/assets/'+n,'../assets/'+n)

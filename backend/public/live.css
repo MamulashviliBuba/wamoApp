@@ -18,5 +18,4 @@ main.welcome-card{width:min(100%,460px);margin:0 auto;padding:22px 20px 40px;tex
 .welcome-card .google{background:white;color:#19151d;font-weight:700}
 .welcome-card form{text-align:left;min-width:0}.welcome-card label{display:block;margin:10px 0}
 .welcome-card input,.welcome-card select{display:block;width:100%;max-width:100%;min-width:0;font-size:16px}
-.entry-langs{display:flex;justify-content:center;flex-wrap:wrap;margin:18px auto;gap:4px}
-.entry-langs button{padding:8px;font-size:13px}.welcome-card [role=alert]{color:#e25374}
+.welcome-card [role=alert]{color:#e25374}

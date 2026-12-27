@@ -81,7 +81,7 @@ const accounts=(()=>{
  function gate(){
   if(unavailable)return box(btn(tr('სცადე ხელახლა','Retry sign-in','Повторить вход'),'location.reload()','cta'))
   const L=labels()
-  const choices=`<div class="entry-langs">${['ქართული','English','Русский'].map((l,i)=>btn(l,`accounts.language(${i})`,i===db.lang?'selected':'')).join('')}</div>`
+  const choices=languages()
   if(!user)return `<main class="welcome-card" data-page="login">
    <div class="welcome-photo"><img src="/assets/evening.jpg" alt=""><img class="brandmark" src="/assets/logo.svg" alt="Wamo"></div>
    <h1>${tr('წამო ერთად','Let’s go together','Пойдём вместе')}</h1>
@@ -160,7 +160,7 @@ const accounts=(()=>{
    (guest&&(guest.saved.length||guest.dates.length)?btn(tr('სტუმრის გეგმების კოპირება','Copy guest favorites and dates','Скопировать данные гостя'),'accounts.copyGuest()'):'')+
    btn(tr('პროფილის შეცვლა','Edit profile','Редактировать профиль'),'accounts.edit()')+btn(l.logout,'accounts.logout()')+(failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):''))
  }
- return {get ready(){return !!user&&!!age&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},language(i){db.lang=i;save();liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
+ return {get ready(){return !!user&&!!age&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
  copyGuest(){
   if(!guest||!confirm(tr('დავაკოპირო სტუმრის მონაცემები?','Copy guest favorites and dates from this device to your account?','Скопировать данные гостя в аккаунт?')))return
   db.saved=[...new Set([...db.saved,...guest.saved])]

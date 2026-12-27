@@ -1,6 +1,19 @@
 
 const $=selector=>document.querySelector(selector),app=$('#app'),sheet=$('dialog')
 const onlineCatalog=typeof liveWamo!=='undefined'
+const languageOptions=[
+ ['ka','ქართული','Flag_of_Georgia.svg.webp'],
+ ['en','English','Flag_of_the_United_Kingdom.svg.webp'],
+ ['ru','Русский','Flag_of_Russia.svg.webp']
+]
+function initialLanguage(saved){
+ if(languageOptions[saved]&&Number.isInteger(saved))return saved
+ for(const locale of [navigator.language,...(navigator.languages||[])]){
+  const i=languageOptions.findIndex(([code])=>code===locale?.toLowerCase().split(/[-_]/)[0])
+  if(i>=0)return i
+ }
+ return 1
+}
 let db=onlineCatalog?liveWamo.load():loadDemo()
 const preview=new URLSearchParams(location.search)
 if(preview.has('preview')){
@@ -126,7 +139,9 @@ async function smallPhoto(file,size){
 }
 function settings(){modal('პროფილის პარამეტრები',form('<label>ფოტო<input type="file" name="avatar" accept="image/jpeg,image/png,image/webp"></label>'+input('name','სახელი','text',db.name)+input('username','@','text',db.username,false)+input('bio','ბიო','text',db.bio,false)+input('last','გვარი','text',db.last,false)+input('email','ელფოსტა','email',db.email,false)+input('phone','ტელეფონი','tel',db.phone,false),'settings','ცვლილებების შენახვა'))}
 function pref(k,v){db[k]=v;save();render(false)}
-const languages=()=>`<div class="wrap">${['🇬🇪 ქართული','🇬🇧 English','🇷🇺 Русский'].map((x,i)=>btn(x,`pref('lang',${i})`,db.lang===i?'primary':'')).join('')}</div>`
+const languages=()=>`<div class="flag-picker" role="group" aria-label="${tr('ენა','Language','Язык')}">${languageOptions.map(([code,label,file],i)=>
+ `<button type="button" lang="${code}" aria-label="${label}" title="${label}" aria-pressed="${db.lang===i}" onclick="pref('lang',${i})"><img src="assets/flags/${file}" alt=""></button>`
+).join('')}</div>`
 const themes=()=>`<div class="row" style="margin-top:10px">${btn(icon('moon')+tr('მუქი','Dark','Тёмная'),"pref('theme','dark')",db.theme==='dark'?'primary':'')}${btn(icon('sun')+tr('ღია','Light','Светлая'),"pref('theme','light')",db.theme==='light'?'primary':'')}</div>`
 function profile(){
  return `<div class="center"><div class="avatar">${db.avatar?'<img class="avatar" style="margin:0" src="'+safe(db.avatar)+'" alt="">':safe(db.name[0])}</div>${title(safe(db.couple||db.name),safe([db.username&&"@"+db.username,db.bio,db.email||db.name].filter(Boolean).join(" · ")))}<div class="wrap" style="justify-content:center">${link('favorites','ფავორიტები','pill')}${link('calendar','კალენდარი','pill')}</div></div>`+

@@ -12,7 +12,7 @@ function loadDemo(){
  if(!d.posts.length)d.posts=structuredClone(demo.posts)
  for(const k of ['history','saved','recent'])d[k]=d[k].filter(i=>Number.isInteger(i)&&catalog[i])
  if(![0,1,2,3].includes(d.city))d.city=1
- if(![0,1,2].includes(d.lang))d.lang=0
+ d.lang=initialLanguage(data.lang)
  if(typeof d.name!=='string'||!d.name)d.name=demo.name
  if(!['dark','light'].includes(d.theme))d.theme='dark'
  return d

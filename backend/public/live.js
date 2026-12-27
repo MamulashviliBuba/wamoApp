@@ -6,7 +6,7 @@ function createLive(){
  function load(){
   let d={}
   try{d=JSON.parse(localStorage.getItem('wamoLive1'))||{}}catch{}
-  return {lang:[0,1,2].includes(d.lang)?d.lang:0,theme:d.theme==='light'?'light':'dark',
+  return {lang:initialLanguage(d.lang),theme:d.theme==='light'?'light':'dark',
    name:typeof d.name==='string'?d.name:'',couple:d.couple||'',scores:d.scores||{},
    saved:Array.isArray(d.saved)?d.saved:[],dates:Array.isArray(d.dates)?d.dates:[]}
  }
