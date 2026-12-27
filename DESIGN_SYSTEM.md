@@ -10,9 +10,8 @@ Keep the original illustrated Georgian mark. Use photography as the focus and re
 | Rose | #ff8199 | #ae204c |
 | Gold | #ffda95 | #854a04 |
 
-Use the shipped Noto Sans Georgian at regular and bold weights. Keep Georgian in natural case. Headlines scale from 25 to 36px with a 1.28 line height. Use tabular figures for prices. Body text starts at 15px.
+Use GeorgianMain from assets/fonts/georgianMain.ttf across all screens. Noto Sans Georgian and Arial cover missing glyphs. Keep Georgian in natural case. Headlines scale from 25 to 36px with a 1.28 line height. Use tabular figures for prices. Body text starts at 15px.
 
 Use 8px control gaps, 16px gutters, 18px image corners and 22px panels. Aim for 44px controls. The weekly calendar compresses on small phones. Preserve environment safe areas and room for the bottom dock. At 700px grids expand to three columns. At 840px navigation moves to a sticky left column.
 
 A featured slide combines photography, a price comparison and a separate heart button. Standard tiles link to an offer or venue. Entries are compact timeline and map rows. Native dialogs host transient tasks. Use 220ms feedback with opacity and transforms. Reduced motion disables transitions and animation.
-
