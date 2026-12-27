@@ -151,3 +151,36 @@ dialog .pw-forgot{display:flex;margin:6px auto 0;background:none;border:0;box-sh
  #pw-rule{margin:6px 0 12px}
  #security-form:has(.password-fields) .cta{margin-top:14px}
 }
+
+.story-row,.story-actions,.story-actions a,.story-actions button,.rating,.story-upload,.refine{display:flex;align-items:center;gap:9px}
+.story-row,.story-upload{padding:13px 15px;margin:12px 0;border-radius:18px;background:var(--panel);border:1px solid var(--line);min-height:48px;overflow-wrap:anywhere}
+.story-row>div{flex:1;min-width:0;display:grid;gap:4px}
+.story-row svg,.story-actions svg,.story-upload svg{color:var(--rose);flex:none}
+.story-row img{width:72px;height:72px;object-fit:cover;border-radius:14px}
+.next-date{background:linear-gradient(110deg,var(--soft),transparent),var(--panel)}
+.story-actions{flex-wrap:wrap;gap:6px}
+.story-actions a,.story-actions button{justify-content:center;min-height:44px;font:14px/1.35 var(--font-control);padding:0 10px}
+.story-actions .rating{gap:0}.story-actions .rating button{padding:0;width:39px;background:transparent}
+.rating .rated svg{color:var(--gold);fill:currentColor}
+.story-photo:not([hidden]){display:block;max-height:65vh;object-fit:contain;background:var(--bg);width:100%;margin:12px auto;border-radius:17px}
+.story-box,#story-preview{overflow-wrap:anywhere}
+.story-box small{font-size:11px}
+.story-upload{cursor:pointer;justify-content:center;color:var(--rose)}
+.story-upload input[hidden],img.story-photo[hidden]{display:none}
+.refine{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.refine select{font:13px/1.4 geo,sans-serif;padding:0 7px;min-width:0;margin:0;min-height:44px;text-overflow:ellipsis}
+#map-frame iframe{width:100%;height:42vh;border-radius:20px;border:0}
+#route-answer{scroll-margin-top:90px}
+#new-story textarea,#reply-form textarea{width:100%;min-height:108px}
+@media(max-width:410px){.refine{grid-template-columns:1fr 1fr}.refine select:last-child{grid-column:1/-1}}
+
+
+.story-tabs a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border-radius:25px;background:var(--panel);border:1px solid var(--line);font:14px var(--font-control)}
+.story-tabs a.selected{background:var(--gradient);color:white}
+.folder-line{display:flex;gap:8px;align-items:center}.folder-line .story-row{flex:1;min-width:0}.folder-line button{flex:none}
+.story-box .live-description{line-height:1.65}
+
+.drop-photo[hidden]{display:none!important}
+#story-preview:empty{display:none}
+
+#advice .story-upload input{width:20px;min-height:20px;height:20px;flex:none;margin:0}#advice textarea{width:100%}.dialogue{overflow-wrap:anywhere}.profile-space .appearance .circle img{display:block}

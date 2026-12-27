@@ -5,6 +5,7 @@
 <output id="message" role="status"></output>
 <main hidden id="private">
 <nav><button class="accent" id="addIdea">+ Add date</button><button id="new">+ Add place</button><button id="lock">Lock</button></nav>
+<details id="review" lang="ka"><summary>განაცხადები და საჯარო პოსტები</summary><div></div></details>
 <details id="plans" lang="ka"><summary>გამოწერების მართვა</summary>
 <p>თანხები მიუთითე ლარში. ცვლილებები ეხება მხოლოდ ახალ გამოწერებს. არსებული პირობები უცვლელი რჩება.</p>
 <div></div><p role="status"></p></details>
@@ -19,6 +20,8 @@
 <output></output></aside><section><h2>Venue details</h2>
 <label>Name<input name="name" required maxlength="150"></label>
 <label>City<input name="city" required maxlength="100"></label>
+<label>სამუშაო საათები<input name="hours" maxlength="300"></label>
+<label>საჯარო ტელეფონის ნომერი<input name="phone" type="tel" maxlength="40"></label>
 <label>Address<input name="address" required maxlength="300"></label>
 <label>Category<input name="category" required maxlength="90"></label>
 <label>Official public source<input name="source" type="url" required placeholder="https://" maxlength="800"></label>
@@ -57,4 +60,4 @@
 <label><input type="checkbox" name="published"> Publish when all places are visible</label>
 <p>Save unchecked to keep a draft. This is an editorial suggestion, not an offer. Discounts require separate approval.</p>
 <button class="accent">Save date</button></section></form>
-<h2>Dates</h2><div id="ideas"></div><h2>Place library</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/day.js"></script><script src="/manage.js"></script><script src="/plans.js"></script></body></html>
+<h2>Dates</h2><div id="ideas"></div><h2>Place library</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/day.js"></script><script src="/manage.js"></script><script src="/plans.js"></script><script src="/review.js"></script></body></html>

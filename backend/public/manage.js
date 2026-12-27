@@ -95,7 +95,7 @@ function edit(v={},offer=false){
  form.reset()
  if(offer)$('offerTitle').textContent=v.name
  else{
-  for(const n of ['name','address','category','city','source','agreement','outreach'])form.elements[n].value=v[n]??(n==='outreach'?'uncontacted':'')
+  for(const n of ['name','address','category','city','source','agreement','outreach','phone','hours'])form.elements[n].value=v[n]??(n==='outreach'?'uncontacted':'')
   form.elements.published.checked=!!v.published
   form.elements.rechecked.required=!current
   preview(form,v)

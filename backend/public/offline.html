@@ -1,0 +1,11 @@
+<!doctype html><html lang="ka"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>წამო · თამაშები</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/design.css"><body><main>
+<a class="entry" href="/#games">← წამო</a><h1>თამაშები</h1>
+<p id="offline-state">ოფლაინ რეჟიმის მომზადება…</p>
+<div class="scroll"><a href="#snake">გველი</a><a href="#marble">ბურთი</a></div>
+<h2></h2><small>ისრებით ან ეკრანზე გასმით შეაგროვე ოქროს ბურთები.</small>
+<select name="speed" aria-label="სიჩქარე"><option value="0">1×</option><option value="1">1.5×</option><option value="2">2×</option></select>
+<p id="score">0</p><canvas width="320" height="320"></canvas>
+<div class="game-controls"><button class="cta" onclick="startGame()">დაწყება</button><button aria-label="პაუზა" onclick="pauseGame(this)">Ⅱ</button></div>
+<div class="wrap"><button onclick="moveGame(0)">←</button><button onclick="moveGame(1)">↑</button><button onclick="moveGame(2)">↓</button><button onclick="moveGame(3)">→</button></div>
+</main><script src="/games.js"></script><script src="/offline/play.js"></script></body></html>

@@ -5,3 +5,7 @@
 #plans label{margin:0;font-size:13px}
 #plans label:has([type=checkbox]){display:flex;gap:6px;align-items:center}
 #plans input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#d83764}
+
+#review{margin:22px 0;overflow-wrap:anywhere}#review summary{color:#ff94b4;cursor:pointer;font-weight:700}#review article{display:block;padding:12px}#review button{margin:4px}
+
+#review img{display:block;width:100%;height:auto;max-height:440px;object-fit:contain}

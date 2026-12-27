@@ -36,9 +36,12 @@ function build(db,key,cloud=false,authRequest){
  file('/directory','public/directory.html')
  api.get('/',async(req,res)=>res.type('text/html; charset=utf-8').send(
   fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
-   .replace('src="data.js"','src="couples.js"></script><script src="accounts.js"></script><script src="day.js"></script><script src="live.js"')
+   .replace('src="data.js"','src="stories.js"></script><script src="couples.js"></script><script src="accounts.js"></script><script src="day.js"></script><script src="live.js"')
    .replace('</head>','<link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/day.css"></head>')))
  for(const name of ['membership.js','membership.css','app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/'+name,'../'+name)
+ file('/offline/','public/offline.html')
+ file('/offline/play.js','public/play.js')
+ file('/offline/sw.js','public/games-worker.js')
  file('/live.js','public/live.js')
  file('/live.css','public/live.css')
  if(fs.existsSync(path.join(__dirname,'../assets/fonts/georgianMain.ttf'))){
@@ -46,7 +49,7 @@ function build(db,key,cloud=false,authRequest){
   if(!cloud)file('/demo/assets/fonts/georgianMain.ttf','../assets/fonts/georgianMain.ttf')
  }
  file('/manage','public/manage.html')
- for(const n of ['plans.js','plans.css','day.js','day.css','directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
+ for(const n of ['review.js','stories.js','plans.js','plans.css','day.js','day.css','directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
  if(!cloud)file('/demo/','../index.html')
  if(!cloud)for(const n of ['membership.js','membership.css','app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/demo/'+n,'../'+n)
  for(const flag of ['Flag_of_Georgia.svg.webp','Flag_of_the_United_Kingdom.svg.webp','Flag_of_Russia.svg.webp']){
@@ -60,14 +63,14 @@ function build(db,key,cloud=false,authRequest){
  api.get('/health',async()=>({status:'ok'}))
  api.get('/api/venues',async req=>{
   const q=field(req.query.q,120,true),city=field(req.query.city,100,true)
-  const {rows}=await db.query(`SELECT *,(SELECT octet_length(photo) FROM wamo.venues v WHERE v.id=directory.id) AS photo_size,checked_on::text AS checked_on FROM wamo.directory
+  const {rows}=await db.query(`SELECT *,(SELECT hours FROM wamo.venues v WHERE v.id=directory.id) AS hours,(SELECT phone FROM wamo.venues v WHERE v.id=directory.id) AS phone,(SELECT octet_length(photo) FROM wamo.venues v WHERE v.id=directory.id) AS photo_size,checked_on::text AS checked_on FROM wamo.directory
     WHERE ($1='' OR position(lower($1) in lower(concat_ws(' ',name,category,city,address)))>0)
     AND ($2='' OR city=$2) AND ($3=false OR json_array_length(offers)>0)
     ORDER BY name,id LIMIT 500`,[q,city,req.query.offers==='1'])
   return rows
  })
  api.get('/api/venues/:id',async req=>{
-  const result=await db.query('SELECT *,(SELECT octet_length(photo) FROM wamo.venues v WHERE v.id=directory.id) AS photo_size,checked_on::text AS checked_on FROM wamo.directory WHERE id=$1',[uuid(req.params.id)])
+  const result=await db.query('SELECT *,(SELECT hours FROM wamo.venues v WHERE v.id=directory.id) AS hours,(SELECT phone FROM wamo.venues v WHERE v.id=directory.id) AS phone,(SELECT octet_length(photo) FROM wamo.venues v WHERE v.id=directory.id) AS photo_size,checked_on::text AS checked_on FROM wamo.directory WHERE id=$1',[uuid(req.params.id)])
   return result.rows[0]||fail(404,'Venue not listed')
  })
  api.register(async admin=>{
@@ -76,9 +79,10 @@ function build(db,key,cloud=false,authRequest){
    if(secret.length!==provided.length||!timingSafeEqual(secret,provided))fail(401,'Enter the local admin key')
   })
   require('./photos.cjs').routes(api,admin,db,uuid,fail)
+  require('./stories.cjs').admin(admin,db,fail)
   require('./billing.cjs').admin(admin,db,fail)
   require('./ideas.cjs')(api,admin,db,field,uuid,fail)
-  admin.get('/venues',async()=> (await db.query(`SELECT v.id,v.name,v.city,v.address,v.category,v.source,v.outreach,v.published,v.agreement,v.archived,octet_length(v.photo) photo_size,v.checked_on::text AS checked_on,
+  admin.get('/venues',async()=> (await db.query(`SELECT v.id,v.name,v.phone,v.hours,v.city,v.address,v.category,v.source,v.outreach,v.published,v.agreement,v.archived,octet_length(v.photo) photo_size,v.checked_on::text AS checked_on,
    COALESCE((SELECT json_agg(o ORDER BY created_at DESC) FROM wamo.offers o WHERE o.venue_id=v.id),'[]'::json) offers
    FROM wamo.venues v ORDER BY updated_at DESC`)).rows)
   async function edit(req){
@@ -88,11 +92,13 @@ function build(db,key,cloud=false,authRequest){
    if(!['uncontacted','contacted','declined','partner','removed'].includes(status))fail(400,'Invalid status')
    const photo=require('./photos.cjs').picture(b,fail)
    const args=[field(b.name,150),field(b.city,100),field(b.address,300),field(b.category,90),source,status!=='removed'&&b.published===true,status,status==='partner'?field(b.agreement,300):'']
+   const phone=field(b.phone,40,true),hours=field(b.hours,300,true)
+   if(phone&&!/^\+?[0-9() -]{5,40}$/.test(phone))fail(400,'გადაამოწმე ტელეფონის ნომერი')
    let result
    if(req.params.id){
-    result=await db.query(`UPDATE wamo.venues SET name=$1,city=$2,address=$3,category=$4,source=$5,published=$6,outreach=$7,agreement=$8,updated_at=now(),
-    photo=CASE WHEN $12 THEN $11 ELSE photo END,checked_on=CASE WHEN $10 THEN current_date ELSE checked_on END WHERE id=$9 AND NOT archived RETURNING id`,[...args,uuid(req.params.id),b.rechecked===true,photo,b.photo!==undefined])
-   }else result=await db.query('INSERT INTO wamo.venues(name,city,address,category,source,published,outreach,agreement,photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',[...args,photo])
+    result=await db.query(`UPDATE wamo.venues SET name=$1,city=$2,address=$3,category=$4,source=$5,published=$6,outreach=$7,agreement=$8,phone=coalesce($13,phone),hours=coalesce($14,hours),updated_at=now(),
+    photo=CASE WHEN $12 THEN $11 ELSE photo END,checked_on=CASE WHEN $10 THEN current_date ELSE checked_on END WHERE id=$9 AND NOT archived RETURNING id`,[...args,uuid(req.params.id),b.rechecked===true,photo,b.photo!==undefined,b.phone===undefined?null:phone,b.hours===undefined?null:hours])
+   }else result=await db.query('INSERT INTO wamo.venues(name,city,address,category,source,published,outreach,agreement,photo,phone,hours) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id',[...args,photo,phone,hours])
    return result.rows[0]||fail(404,'Unknown venue')
   }
   admin.post('/venues',{bodyLimit:840000},edit)
