@@ -163,7 +163,7 @@ function menu(){
 }
 function profileLive(){
  return title(safe(db.name||tr('პროფილი','Profile','Профиль')),local())+accounts.panel()+couples.panel()+
- box(`<form onsubmit="event.preventDefault();pref('name',this.elements.nickname.value.trim())">${input('nickname','სახელი','text',db.name,false)}<button>შენახვა</button></form>`)+
+
  entry('favorites','bookmark','ფავორიტები')+entry('calendar','calendar','ჩემი პაემნები')+entry('games','gamepad-2','თამაშები')+box(languages()+themes())+
  entry('onboarding','sparkles','წამო')+`<a class="entry" href="/manage">${icon('shield')} ${tr('მართვა','Manage','Управление')}</a>`
 }
@@ -191,6 +191,8 @@ function paint(reset=true){
  if(reset){restoreRoute();seen.push(page)}
  document.documentElement.className=db.theme
  document.documentElement.lang=['ka','en','ru'][db.lang]
+ const gate=loading?'<main><img class="portrait" src="/assets/logo.svg" alt="Wamo"></main>':accounts.gate()
+ if(gate){app.innerHTML=gate;icons();scrollTo(0,0);return}
  const standalone=['onboarding','intro','setup'].includes(page)
  const body=failed?box(btn(tr('სცადე ხელახლა','Retry','Повторить'),'liveWamo.sync()')):loading?box(tr('იტვირთება…','Loading…','Загрузка…')):screens[page]()
  app.innerHTML=standalone?body:'<main data-page="'+page+'">'+head()+body+'</main>'+navigation()
@@ -200,6 +202,7 @@ function paint(reset=true){
  if(reset)scrollTo(0,routeY)
 }
 async function sync(){
+ if(!accounts.ready){loading=false;if(!sheet.open)paint(false);return}
  const n=++request
  try{
   const get=async url=>{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error();return r.json()}
@@ -222,9 +225,9 @@ return {custom,shareCopy(i){
   else {await navigator.clipboard.writeText(url);toast(tr('ბმული დაკოპირდა','Link copied','Ссылка скопирована'))}
  }catch(e){if(e.name!=='AbortError')modal('Wamo','<p class="live-description">'+safe(url)+'</p>')}
 },slide(n){filters.slide=n;paint(false)},zoom(){modal('',`<img class="day-zoom" src="${safe($('.cover img').src)}" alt="">`)},
-limit(k,v){filters[k]=v;this.search(filters.q||'')},clear(){filters={};paint(false)},load,render:paint,menu,plan,sync,start(){paint();accounts.init().catch(()=>toast('Account unavailable • Guest mode')).finally(sync)
- window.addEventListener('focus',()=>{if(!loading&&!sheet.open&&page==='home')sync()})
- document.addEventListener('visibilitychange',()=>{if(page!=='home'&&!document.hidden&&!sheet.open&&!$('form'))sync()})
+limit(k,v){filters[k]=v;this.search(filters.q||'')},clear(){filters={};paint(false)},load,render:paint,menu,plan,sync,start(){paint();accounts.init().catch(()=>accounts.error()).finally(sync)
+ window.addEventListener('focus',()=>{if(!loading&&!sheet.open&&page==='home'&&!$('.welcome-card'))sync()})
+ document.addEventListener('visibilitychange',()=>{if(!$('.welcome-card')&&page!=='home'&&!document.hidden&&!sheet.open&&!$('form'))sync()})
  window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
 },like(key){const i=db.saved.indexOf(key);if(i<0)db.saved.push(key);else db.saved.splice(i,1);save();if($('#match .save')){$('#match .save').classList.toggle('liked',i<0);return}paint(false)},category(i){filters.cat=cats()[i];paint(false)},
 search(q){filters.q=q;if(!$('#results'))return;$('#results').innerHTML=result();enhance();icons()},

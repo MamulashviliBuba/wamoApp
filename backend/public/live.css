@@ -8,3 +8,15 @@
 main[data-page=date]{padding-bottom:190px}.dock button.primary{font-size:13px;white-space:normal;padding:9px}
 
 .cover .top .row{gap:8px}.live-description{overflow-wrap:anywhere}.journey .entry{white-space:normal}
+
+main.welcome-card{width:min(100%,460px);margin:0 auto;padding:22px 20px 40px;text-align:center;min-height:100svh}
+.welcome-photo{position:relative;margin:0 auto 24px}
+.welcome-photo>img:first-child{width:100%;height:clamp(145px,31svh,330px);object-fit:cover;border-radius:28px}
+.welcome-photo .brandmark,.portrait{display:block;width:96px;height:96px;object-fit:cover;border-radius:50%;margin:12px auto;background:#211821}
+.welcome-photo .brandmark{position:absolute;width:74px;height:74px;bottom:-24px;left:calc(50% - 37px)}
+.welcome-card>button{width:100%;justify-content:center;margin:6px 0;min-height:48px}
+.welcome-card .google{background:white;color:#19151d;font-weight:700}
+.welcome-card form{text-align:left;min-width:0}.welcome-card label{display:block;margin:10px 0}
+.welcome-card input,.welcome-card select{display:block;width:100%;max-width:100%;min-width:0;font-size:16px}
+.entry-langs{display:flex;justify-content:center;flex-wrap:wrap;margin:18px auto;gap:4px}
+.entry-langs button{padding:8px;font-size:13px}.welcome-card [role=alert]{color:#e25374}

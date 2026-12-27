@@ -39,7 +39,8 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   const item=attempts.get(ip)||{until:now+600000,n:0}
   attempts.set(ip,item)
   if(++item.n>25)fail(429,'Try again in ten minutes.')
-  const {email,password,otp,name}=req.body||{}
+  const {email,password,otp}=req.body||{}
+  const name='Wamo member'
   if(typeof email!=='string'||email.length>254||!email.includes('@'))fail(400,'Check email')
   const options={
    register:['sign-up/email',{name,email,password}],login:['sign-in/email',{email,password}],
@@ -56,23 +57,59 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   const session=await auth(req,res,'get-session')
   return session?.user?.emailVerified?session.user:null
  }
+ const challenge=/^__Secure-neon-auth\.session_chall[ae]nge=/
+ const flags='; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='
+ const headers={origin,'x-neon-auth-proxy':'fastify'}
+ api.post('/api/google',async(req,res)=>{
+  guard(req)
+  const r=await request(endpoint+'sign-in/social',{method:'POST',headers:{...headers,'content-type':'application/json'},redirect:'manual',signal:AbortSignal.timeout(15000),
+   body:JSON.stringify({provider:'google',callbackURL:origin+'/account/callback',disableRedirect:true})})
+  const data=await r.json()
+  const cookies=r.headers.getSetCookie().filter(c=>challenge.test(c)).map(c=>c.split(';')[0]+flags+600)
+  if(!r.ok||!cookies.length||!data.url||![new URL(endpoint).origin,'https://accounts.google.com'].includes(new URL(data.url).origin))fail(503,'Google sign-in unavailable')
+  res.header('Set-Cookie',cookies)
+  return {url:data.url}
+ })
+ api.get('/account/callback',async(req,res)=>{
+  const verifier=req.query.neon_auth_session_verifier
+  const cookies=(req.headers.cookie||'').split(/; */).filter(c=>challenge.test(c))
+  if(!cookies.length||typeof verifier!=='string'||!verifier)return res.redirect('/?signin=retry')
+  try{
+   const r=await request(endpoint+'get-session?neon_auth_session_verifier='+encodeURIComponent(verifier),{
+    headers:{...headers,cookie:cookies.join('; ')},redirect:'error',signal:AbortSignal.timeout(15000)})
+   const set=r.headers.getSetCookie().find(c=>c.startsWith(upstream+'='))
+   const data=await r.json()
+   if(!r.ok||!set||!data?.user?.emailVerified)return res.redirect('/?signin=retry')
+   res.header('Set-Cookie',[cookie+'='+set.split(';')[0].slice(upstream.length+1)+flags+604800,...cookies.map(c=>c.split('=')[0]+'='+flags+0)])
+   return res.redirect('/')
+  }catch{return res.redirect('/?signin=retry')}
+ })
+ api.get('/api/avatar',async(req,res)=>{
+  const u=await user(req,res)
+  if(!u)fail(401,'Sign in')
+  const {rows}=await db.query('SELECT avatar FROM wamo.profiles WHERE owner=$1',[u.id])
+  if(!rows[0]?.avatar?.length)fail(404,'No photo')
+  return res.type('image/jpeg').send(rows[0].avatar)
+ })
  require('./couples.cjs')(api,db,fail,user,guard)
  api.get('/api/account',async(req,res)=>{
   const u=await user(req,res)
   if(!u)return {user:null}
-  const {rows}=await db.query('SELECT version,data FROM wamo.profiles WHERE owner=$1',[u.id])
-  return {user:{id:u.id,email:u.email},...(rows[0]||{version:0,data:{name:u.name,saved:[],dates:[]}})}
+  const {rows}=await db.query('SELECT version,data,age,octet_length(avatar)>0 AS photo FROM wamo.profiles WHERE owner=$1',[u.id])
+  return {user:{id:u.id,email:u.email},...(rows[0]||{version:0,data:{name:u.name==='Wamo member'?'':u.name,saved:[],dates:[]}})}
  })
- api.put('/api/account',{bodyLimit:524288},async(req,res)=>{
+ api.put('/api/account',{bodyLimit:1100000},async(req,res)=>{
   guard(req)
   const u=await user(req,res)
   if(!u||req.body?.owner!==u.id)fail(401,'Sign in again')
   const {version,name,saved,dates}=req.body
   if(typeof name!=='string'||name.length>150||!Array.isArray(saved)||!saved.every(x=>typeof x==='string')||
     !Array.isArray(dates)||!dates.every(x=>typeof x?.when==='string'&&(!x.stops||Array.isArray(x.stops)&&x.stops.every(s=>s&&Number.isInteger(s.minutes)&&Number.isInteger(s.travel)&&(s.budget===null||Number.isInteger(s.budget)))))||!Number.isInteger(version))fail(400,'Invalid profile')
-  const args=[u.id,{name,saved,dates}]
-  const result=version===0?await db.query('INSERT INTO wamo.profiles(owner,data) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING version',args):
-    await db.query('UPDATE wamo.profiles SET data=$2,version=version+1,updated_at=now() WHERE owner=$1 AND version=$3 RETURNING version',[...args,version])
+  const {age,photo}=req.body
+  if(!name.trim()||!Number.isInteger(age)||age<1||age>120)fail(400,'Check name and age')
+  const args=[u.id,{name:name.trim(),saved,dates},age,require('./photos.cjs').picture({photo},fail)]
+  const result=version===0?await db.query('INSERT INTO wamo.profiles(owner,data,age,avatar) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING version',args):
+    await db.query('UPDATE wamo.profiles SET data=$2,age=$3,avatar=CASE WHEN $5 THEN $4 ELSE avatar END,version=version+1,updated_at=now() WHERE owner=$1 AND version=$6 RETURNING version',[...args,photo!==undefined,version])
   return result.rows[0]||fail(409,'Reload to see newer changes')
  })
 }

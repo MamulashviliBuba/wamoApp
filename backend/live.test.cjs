@@ -85,6 +85,12 @@ async function run(){
   assert.equal(item.minutes,150);assert.equal(item.budget,55)
   assert.equal(item.stops.length,2)
   assert.equal((await p.request.get(url+'/api/ideas/'+item.id+'/photo')).status(),200)
+  const profile={user:{id:'tester'},age:25,version:1,data:{name:'Tester',saved:[],dates:[]}}
+  await p.route('**/api/account',route=>{
+   if(route.request().method()==='PUT'){profile.data=route.request().postDataJSON();profile.version++}
+   return route.fulfill({json:profile})
+  })
+  await p.route('**/api/couple',route=>route.fulfill({json:{dates:[]}}))
   await p.goto(url)
   await p.waitForSelector('.rail')
   await p.screenshot({path:'.wamo-local/live-test.png'})

@@ -11,11 +11,12 @@ const accounts=(()=>{
   return data
  }
  async function init(){
-  if(preview.has('preview'))return
+
   const session=await request()
   if(session.user){
    await couples.init(session.user.id)
    guest={saved:db.saved,dates:db.dates}
+   age=session.age;hasPhoto=session.photo
    user=session.user;version=session.version
    Object.assign(db,{name:session.data.name,saved:session.data.saved,dates:session.data.dates})
   }
@@ -31,7 +32,7 @@ const accounts=(()=>{
    const guest=JSON.parse(localStorage.getItem('wamoLive1')||'{}')
    localStorage.setItem('wamoLive1',JSON.stringify({...guest,theme:db.theme,lang:db.lang}))
   }catch{}
-  const snapshot=structuredClone({owner:user.id,name:db.name,saved:db.saved,dates:db.dates})
+  const snapshot=structuredClone({owner:user.id,age,name:db.name,saved:db.saved,dates:db.dates})
   pending++;refresh()
   queue=queue.then(async()=>{
    try{
@@ -52,7 +53,6 @@ const accounts=(()=>{
   const L=labels(),code=['reset','verify'].includes(mode)
   const password=['login','register','reset'].includes(mode)
   modal(L[mode],`<form id="identity">
-   ${mode==='register'?input('name',tr('სახელი','Name','Имя')):''}
    ${input('email','Email','email',email)}
    ${code?`<p>${tr('შეამოწმე ელფოსტა','Check your email for a code.','Проверьте почту.')}</p><label>${tr('კოდი','Code','Код')}<input name="otp" inputmode="numeric" autocomplete="one-time-code" required></label>`:''}
    ${password?`<label>${tr('პაროლი','Password','Пароль')} · 8–128<input name="password" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" minlength="8" maxlength="128" required></label>`:''}
@@ -77,14 +77,90 @@ const accounts=(()=>{
    finally{button.disabled=false}
   }
  }
+ let age=null,hasPhoto=false,editing=false,unavailable=false
+ function gate(){
+  if(unavailable)return box(btn(tr('სცადე ხელახლა','Retry sign-in','Повторить вход'),'location.reload()','cta'))
+  const L=labels()
+  const choices=`<div class="entry-langs">${['ქართული','English','Русский'].map((l,i)=>btn(l,`accounts.language(${i})`,i===db.lang?'selected':'')).join('')}</div>`
+  if(!user)return `<main class="welcome-card" data-page="login">
+   <div class="welcome-photo"><img src="/assets/evening.jpg" alt=""><img class="brandmark" src="/assets/logo.svg" alt="Wamo"></div>
+   <h1>${tr('წამო ერთად','Let’s go together','Пойдём вместе')}</h1>
+   <p>${tr('დაგეგმე პაემანი ორისთვის','Plan your next date together.','Планируйте свидания вдвоём.')}</p>
+   ${preview.get('signin')==='retry'?'<p>Google sign-in was interrupted. Please try again.</p>':''}
+   ${btn(tr('Google-ით გაგრძელება','Continue with Google','Продолжить с Google'),'accounts.google(this)','google')}
+   ${btn(L.register+' · Email',"accounts.open('register')",'cta')}
+   ${btn(L.login,"accounts.open('login')",'pill')}${choices}</main>`
+  if(age&&!editing)return ''
+  return `<main data-page="setup" class="welcome-card"><h1>${tr('ჩემი პროფილი','Your profile','Ваш профиль')}</h1>
+  <form id="firstProfile" onsubmit="event.preventDefault();accounts.finish(this)">
+  <img class="portrait" alt="" src="${hasPhoto?'/api/avatar':'/assets/logo.svg'}">
+  <label>${tr('ფოტო (არასავალდებულო)','Photo (optional)','Фото (необязательно)')}<input type="file" accept="image/jpeg,image/png,image/webp" onchange="accounts.photo(this)"></label>
+  ${btn(tr('ფოტოს წაშლა','Remove photo','Убрать фото'),'accounts.clearPhoto(this.form)','pill').replace('<button ','<button type="button" ')}
+  ${input('nickname',tr('სახელი','Display name','Имя'),'text',db.name)}
+  <label>${tr('ასაკი · პირადი','Age · private','Возраст · личное')}<input type="number" name="age" value="${age||''}" required min="1" max="120"></label>
+  ${age||couples.linked?'':`<label>${tr('პარტნიორი','Partner','Партнёр')}<select name="partner">
+  <option value="">${tr('მოგვიანებით','Skip for now','Позже')}</option>
+  <option value="invite">${tr('მოწვევა','Invite my partner','Пригласить партнёра')}</option>
+  <option value="accept">${tr('კოდის შეყვანა','I have a code','У меня есть код')}</option></select></label>`}
+  <p role="alert"></p><button type="submit" class="cta">${tr('შენახვა','Save and continue','Сохранить')}</button></form>
+  ${age?btn(tr('გაუქმება','Cancel','Отмена'),'accounts.edit(false)'):btn(L.logout,'accounts.logout()')}</main>`
+ }
+ function clearPhoto(form){
+  form.imageData=''
+  form.querySelector('input[type=file]').value=''
+  form.querySelector('img').src='/assets/logo.svg'
+ }
+ async function photo(input){
+  const file=input.files[0],form=input.form,button=form.querySelector('.cta')
+  if(!file)return
+  button.disabled=true
+  form.querySelector('[role=alert]').textContent=''
+  try{
+   if(file.size>20000000||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
+   const img=await createImageBitmap(file),c=document.createElement('canvas'),n=Math.min(img.width,img.height)
+   c.width=c.height=384
+   c.getContext('2d').drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,384,384)
+   img.close()
+   if(input.files[0]!==file)return
+   const data=c.toDataURL('image/jpeg',.86)
+   form.imageData=data.split(',')[1];form.querySelector('img').src=data
+  }catch{form.querySelector('[role=alert]').textContent='Choose a JPG, PNG or WebP under 20 MB.'}
+  finally{button.disabled=false}
+ }
+ async function finish(form){
+  const f=form.elements,button=form.querySelector('.cta'),name=f.nickname.value.trim()
+  const partner=f.partner?.value
+  button.disabled=true
+  try{
+   await queue
+   if(!name||name.length>80)throw Error('Enter a name up to 80 characters.')
+   const result=await request('',{owner:user.id,version,name,age:Number(f.age.value),photo:form.imageData,saved:db.saved,dates:db.dates})
+   const first=!age
+   age=Number(f.age.value);db.name=name;version=result.version;editing=false;failure=''
+   if(form.imageData!==undefined)hasPhoto=!!form.imageData
+   if(partner)history.replaceState(null,'','/#profile')
+   if(first)await liveWamo.sync()
+   liveWamo.render()
+   if(partner)couples.open(partner)
+  }catch(e){form.querySelector('[role=alert]').textContent=e.message}
+  finally{button.disabled=false}
+ }
+ async function google(button){
+  button.disabled=true
+  try{
+   const r=await fetch('/api/google',{method:'POST',headers:{'X-Wamo':'1'}})
+   if(!r.ok)throw Error()
+   location.assign((await r.json()).url)
+  }catch{button.disabled=false;toast('Google sign-in unavailable')}
+ }
  function panel(){
   const l=labels()
   if(!user)return box(btn(l.login,"accounts.open('login')",'cta')+btn(l.register,"accounts.open('register')",'pill'))
-  return box(`<b>${safe(user.email)}</b><p>${tr('ფავორიტები და კალენდარი','Favorites and calendar','Избранное и календарь')}</p>`+
+  return box(`<img class="portrait" src="${hasPhoto?'/api/avatar':'/assets/logo.svg'}" alt=""><b>${safe(user.email)}</b><p>${tr('ფავორიტები და კალენდარი','Favorites and calendar','Избранное и календарь')}</p>`+
    (guest&&(guest.saved.length||guest.dates.length)?btn(tr('სტუმრის გეგმების კოპირება','Copy guest favorites and dates','Скопировать данные гостя'),'accounts.copyGuest()'):'')+
-   btn(l.logout,'accounts.logout()')+(failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):''))
+   btn(tr('პროფილის შეცვლა','Edit profile','Редактировать профиль'),'accounts.edit()')+btn(l.logout,'accounts.logout()')+(failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):''))
  }
- return {init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
+ return {get ready(){return !!user&&!!age&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},language(i){db.lang=i;save();liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
  copyGuest(){
   if(!guest||!confirm(tr('დავაკოპირო სტუმრის მონაცემები?','Copy guest favorites and dates from this device to your account?','Скопировать данные гостя в аккаунт?')))return
   db.saved=[...new Set([...db.saved,...guest.saved])]
