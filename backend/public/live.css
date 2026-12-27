@@ -48,3 +48,40 @@ dialog:has(#identity) .auth-actions{display:grid;justify-items:center;gap:4px;ma
 dialog:has(#identity) .auth-actions>div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px}
 dialog:has(#identity) .auth-actions button{min-height:44px;padding:8px 4px;background:none;border:0;color:var(--rose);box-shadow:none}
 @media(min-width:600px){dialog:has(#identity){margin:auto;border-radius:26px;padding:30px}}
+
+.profile-space,.private-info,.settings-title{max-width:660px;margin-inline:auto}
+.profile-space{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding:8px 0 24px}
+.person,.profile-space .box,.person-menu,.appearance{border:1px solid var(--line);background:var(--panel);border-radius:24px;margin:0;overflow:hidden}
+.person{text-align:center}
+.person-cover{height:clamp(112px,31vw,165px);background:linear-gradient(165deg,#28122920,#5c153980),url('/assets/mountains.jpg') center 48%/cover;display:flex;justify-content:flex-end;align-items:flex-start;padding:14px}
+.person .person-gear{background:#170f20aa;color:white;border:1px solid #fff4;backdrop-filter:blur(9px)}
+.person-face{width:102px;height:102px;border-radius:50%;margin:-54px auto 10px;border:5px solid var(--panel);background:var(--gradient);display:grid;place-items:center;color:white;font-size:30px;font-weight:700;position:relative;overflow:hidden}
+.person-face img{width:100%;height:100%;object-fit:cover}
+.person h1{font-size:26px;margin:0 14px 10px;overflow-wrap:anywhere}
+.person .person-edit{background:var(--soft);color:var(--rose);border:0;padding:9px 17px;min-height:40px;font-size:14px}
+.person-edit svg{width:15px}
+.person-links{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin:18px 18px 0;padding:15px 0 17px}
+.person-links a{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 7px;min-width:0}
+.person-links a+a{border-left:1px solid var(--line)}
+.person-links b{font-size:20px;justify-self:start}.person-links svg{justify-self:end}.person-links small{grid-column:1/-1;justify-self:center;width:max-content;font-size:13px}
+.profile-space svg:not(.person-gear svg,.primary svg,.cta svg),.private-row>svg,.sign-out svg{color:var(--rose)}
+.partner-area h2,.appearance h2{font-size:17px;margin:0;display:flex;align-items:center;gap:9px}
+.partner-area .box{padding:16px 18px;background:linear-gradient(135deg,var(--soft),transparent 75%),var(--panel)}
+.partner-area .box>button:not(.cta){display:flex;margin:6px auto 0;background:none;border:0;color:var(--sub);font-size:14px}
+.partner-area p{margin:6px 0 14px}
+.person-menu{padding:0 18px}
+.person-menu .entry{display:flex;gap:13px;background:transparent;margin:0;padding:15px 0;border:0;border-radius:0;align-items:center;min-height:56px}
+.person-menu .entry+.entry,.appearance>div+div,.private-row+.private-row{border-top:1px solid var(--line)}
+.person-menu .entry svg:last-child{color:var(--sub);width:16px}
+.appearance{padding:0 18px}
+.appearance>div,.settings-title,.private-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 0}
+.appearance .flag-picker,.appearance .row{margin:0!important;gap:4px}
+.appearance .row button{font-size:13px;padding:10px;min-height:44px}
+.settings-title{justify-content:flex-start}.settings-title h1{margin:0;font-size:25px}
+.private-row div{flex:1;min-width:0}.private-row b{display:block;overflow-wrap:anywhere}.private-info .sign-out{color:var(--rose);width:100%}
+#firstProfile .portrait-picker{position:relative;text-align:center;cursor:pointer;color:var(--rose);margin:20px auto 0;width:fit-content}
+.portrait-picker span{position:absolute;top:65px;left:calc(50% + 14px);display:grid;place-items:center;background:var(--gradient);color:white;border-radius:50%;width:36px;height:36px}
+.portrait-picker input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0}
+.portrait-picker:focus-within{outline:2px solid var(--rose);border-radius:14px}
+#firstProfile .remove-photo{display:flex;margin:0 auto;background:none;border:0;font-size:13px;color:var(--sub)}
+#firstProfile .remove-photo[hidden]{display:none}

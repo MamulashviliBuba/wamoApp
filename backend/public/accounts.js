@@ -101,11 +101,11 @@ const accounts=(()=>{
   if(age&&!editing)return ''
   return `<main data-page="setup" class="welcome-card"><h1>${tr('ჩემი პროფილი','Your profile','Ваш профиль')}</h1>
   <form id="firstProfile" onsubmit="event.preventDefault();accounts.finish(this)">
-  <img class="portrait" alt="" src="${hasPhoto?'/api/avatar':'/assets/logo.svg'}">
-  <label>${tr('ფოტო (არასავალდებულო)','Photo (optional)','Фото (необязательно)')}<input type="file" accept="image/jpeg,image/png,image/webp" onchange="accounts.photo(this)"></label>
-  ${btn(tr('ფოტოს წაშლა','Remove photo','Убрать фото'),'accounts.clearPhoto(this.form)','pill').replace('<button ','<button type="button" ')}
+  <label class="portrait-picker"><img class="portrait" alt="" src="${hasPhoto?'/api/avatar':'/assets/logo.svg'}"><span>${icon('camera')}</span>
+  ${tr('ფოტო (არასავალდებულო)','Photo (optional)','Фото (необязательно)')}<input type="file" accept="image/jpeg,image/png,image/webp" onchange="accounts.photo(this)"></label>
+  ${btn(tr('ფოტოს წაშლა','Remove photo','Убрать фото'),'accounts.clearPhoto(this.form)','remove-photo').replace('<button ','<button type="button" '+(hasPhoto?'':'hidden '))}
   ${input('nickname',tr('სახელი','Display name','Имя'),'text',db.name)}
-  <label>${tr('ასაკი · პირადი','Age · private','Возраст · личное')}<input type="number" name="age" value="${age||''}" required min="1" max="120"></label>
+  ${!age||page==='settings'?`<label>${tr('ასაკი · პირადი','Age · private','Возраст · личное')}<input type="number" name="age" value="${age||''}" required min="1" max="120"></label>`:''}
   ${age||couples.linked?'':`<label>${tr('პარტნიორი','Partner','Партнёр')}<select name="partner">
   <option value="">${tr('მოგვიანებით','Skip for now','Позже')}</option>
   <option value="invite">${tr('მოწვევა','Invite my partner','Пригласить партнёра')}</option>
@@ -114,6 +114,7 @@ const accounts=(()=>{
   ${age?btn(tr('გაუქმება','Cancel','Отмена'),'accounts.edit(false)'):btn(L.logout,'accounts.logout()')}</main>`
  }
  function clearPhoto(form){
+  form.querySelector('.remove-photo').hidden=true
   form.imageData=''
   form.querySelector('input[type=file]').value=''
   form.querySelector('img').src='/assets/logo.svg'
@@ -131,6 +132,7 @@ const accounts=(()=>{
    img.close()
    if(input.files[0]!==file)return
    const data=c.toDataURL('image/jpeg',.86)
+   form.querySelector('.remove-photo').hidden=false
    form.imageData=data.split(',')[1];form.querySelector('img').src=data
   }catch{form.querySelector('[role=alert]').textContent='Choose a JPG, PNG or WebP under 20 MB.'}
   finally{button.disabled=false}
@@ -142,9 +144,9 @@ const accounts=(()=>{
   try{
    await queue
    if(!name||name.length>80)throw Error('Enter a name up to 80 characters.')
-   const result=await request('',{owner:user.id,version,name,age:Number(f.age.value),photo:form.imageData,saved:db.saved,dates:db.dates})
+   const result=await request('',{owner:user.id,version,name,age:Number(f.age?.value??age),photo:form.imageData,saved:db.saved,dates:db.dates})
    const first=!age
-   age=Number(f.age.value);db.name=name;version=result.version;editing=false;failure=''
+   age=Number(f.age?.value??age);db.name=name;version=result.version;editing=false;failure=''
    if(form.imageData!==undefined)hasPhoto=!!form.imageData
    if(partner)history.replaceState(null,'','/#profile')
    if(first)await liveWamo.sync()
@@ -162,13 +164,30 @@ const accounts=(()=>{
   }catch{button.disabled=false;toast('Google sign-in unavailable')}
  }
  function panel(){
-  const l=labels()
-  if(!user)return box(btn(l.login,"accounts.open('login')",'cta')+btn(l.register,"accounts.open('register')",'pill'))
-  return box(`<img class="portrait" src="${hasPhoto?'/api/avatar':'/assets/logo.svg'}" alt=""><b>${safe(user.email)}</b><p>${tr('ფავორიტები და კალენდარი','Favorites and calendar','Избранное и календарь')}</p>`+
-   (guest&&(guest.saved.length||guest.dates.length)?btn(tr('სტუმრის გეგმების კოპირება','Copy guest favorites and dates','Скопировать данные гостя'),'accounts.copyGuest()'):'')+
-   btn(tr('პროფილის შეცვლა','Edit profile','Редактировать профиль'),'accounts.edit()')+btn(l.logout,'accounts.logout()')+(failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):''))
+  const initials=db.name.trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase()
+  const label=tr('პარამეტრები','Settings','Настройки')
+  return `<section class="person">
+   <div class="person-cover">${round('settings','settings',label,'person-gear')}</div>
+   <div class="person-face">${hasPhoto?'<img src="/api/avatar" alt="">':safe(initials)||icon('user')}</div>
+   <h1>${safe(db.name)}</h1>
+   ${btn(icon('pencil')+tr('პროფილის შეცვლა','Edit profile','Изменить профиль'),'accounts.edit()','person-edit')}
+   <div class="person-links">
+   ${link('favorites',icon('heart')+`<b>${db.saved.length}</b><small>${tr('ფავორიტები','Favorites','Избранное')}</small>`)}
+   ${link('calendar',icon('calendar-days')+`<b>${db.dates.length}</b><small>${tr('ჩემი პაემნები','My dates','Мои свидания')}</small>`)}
+   </div></section>`
  }
- return {get ready(){return !!user&&!!age&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
+ function settings(){
+  return `<div class="settings-title">${round('profile','arrow-left',tr('პროფილი','Profile','Профиль'))}<h1>${tr('პარამეტრები','Settings','Настройки')}</h1></div>`+
+   box(`<h2>${tr('პირადი ინფორმაცია','Private details','Личные данные')}</h2>
+   <div class="private-row">${icon('mail')}<div><small>${tr('ელფოსტა','Email','Почта')}</small><b>${safe(user.email)}</b></div></div>
+   <div class="private-row">${icon('lock-keyhole')}<div><small>${tr('ასაკი','Age','Возраст')}</small><b>${age}</b></div>
+   ${btn(tr('შეცვლა','Edit','Изменить'),'accounts.edit()')}</div>`,'private-info')+
+   box(`<p class="sync-state">${safe(status())}</p>`+
+    (guest&&(guest.saved.length||guest.dates.length)?btn(tr('სტუმრის გეგმების კოპირება','Copy guest favorites and dates','Скопировать данные гостя'),'accounts.copyGuest()'):'')+
+    (failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):'')+
+    btn(icon('log-out')+labels().logout,'accounts.logout()','sign-out'),'private-info')
+ }
+ return {settings,get ready(){return !!user&&!!age&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
  copyGuest(){
   if(!guest||!confirm(tr('დავაკოპირო სტუმრის მონაცემები?','Copy guest favorites and dates from this device to your account?','Скопировать данные гостя в аккаунт?')))return
   db.saved=[...new Set([...db.saved,...guest.saved])]

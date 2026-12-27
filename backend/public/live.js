@@ -162,10 +162,14 @@ function menu(){
  return `<aside id="main-menu" hidden>${link('home','<img src="assets/logo.svg" alt="">წამო','brand')}${[...tabs,['deals','tag','წამოს შეთავაზებები'],['random','dices','შემირჩიე პაემანი'],['map','map','რუკა'],['favorites','bookmark','ფავორიტები'],['games','gamepad-2','თამაშები'],['settings','settings','პარამეტრები']].map(([p,i,t,e,r])=>drawerItem(p,i,e?tr(t,e,r):t)).join('')}<a href="/manage">${icon('shield')} ${tr('მართვა','Manage','Управление')}</a></aside>`
 }
 function profileLive(){
- return title(safe(db.name||tr('პროფილი','Profile','Профиль')),local())+accounts.panel()+couples.panel()+
-
- entry('favorites','bookmark','ფავორიტები')+entry('calendar','calendar','ჩემი პაემნები')+entry('games','gamepad-2','თამაშები')+box(languages()+themes())+
- entry('onboarding','sparkles','წამო')+`<a class="entry" href="/manage">${icon('shield')} ${tr('მართვა','Manage','Управление')}</a>`
+ return `<div class="profile-space">${accounts.panel()}
+ <div class="partner-area">${couples.panel()}</div>
+ <div class="person-menu">${entry('games','gamepad-2','თამაშები')}
+ ${entry('settings','settings',tr('პარამეტრები','Settings','Настройки'))}
+ ${entry('onboarding','sparkles','წამო')}
+ <a class="entry" href="/manage">${icon('shield')}<b class="grow">${tr('მართვა','Manage','Управление')}</b>${icon('chevron-right')}</a></div>
+ <section class="appearance"><div><h2>${tr('ენა','Language','Язык')}</h2>${languages()}</div>
+ <div><h2>${tr('თემა','Theme','Тема')}</h2>${themes()}</div></section></div>`
 }
 function pick(){
  if(!ideas.length)return title(tr('დაგეგმე შენი დღე','Plan your day','План на день'))+buildDay()+cards(venues)
@@ -174,7 +178,7 @@ function pick(){
 }
 const screens={
  home,places:browse,search:browse,map:browse,feed:browse,date:detail,business:detail,
- random:pick,'ai-planner':pick,assistant:pick,calendar:diary,profile:profileLive,settings:profileLive,
+ random:pick,'ai-planner':pick,assistant:pick,calendar:diary,profile:profileLive,settings:accounts.settings,
  favorites:()=>title('ფავორიტები',local())+cards(all.filter(x=>db.saved.includes(x.id))),
  deals:()=>title('წამოს შეთავაზებები')+(venues.flatMap(v=>v.offers.map(o=>offer(v,o))).join('')||box(tr('ამჟამად აქტიური ფასდაკლება არ არის.','No active discounts yet.','Пока нет активных скидок.'))),
  notifications:()=>title('შეტყობინებები')+entry('calendar','calendar','ჩემი პაემნები')+entry('deals','tag','წამოს შეთავაზებები'),
