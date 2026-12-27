@@ -79,13 +79,6 @@ dialog:has(#identity) .auth-actions button{min-height:44px;padding:8px 4px;backg
 .appearance .row button{font-size:13px;padding:10px;min-height:44px}
 .settings-title{justify-content:flex-start}.settings-title h1{margin:0;font-size:25px}
 .private-row div{flex:1;min-width:0}.private-row b{display:block;overflow-wrap:anywhere}.private-info .sign-out{color:var(--rose);width:100%}
-#firstProfile .portrait-picker{position:relative;text-align:center;cursor:pointer;color:var(--rose);margin:20px auto 0;width:fit-content}
-.portrait-picker span{position:absolute;top:65px;left:calc(50% + 14px);display:grid;place-items:center;background:var(--gradient);color:white;border-radius:50%;width:36px;height:36px}
-.portrait-picker input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0}
-.portrait-picker:focus-within{outline:2px solid var(--rose);border-radius:14px}
-#firstProfile .remove-photo{display:flex;margin:0 auto;background:none;border:0;font-size:13px;color:var(--sub)}
-#firstProfile .remove-photo[hidden]{display:none}
-
 .profile-actions,.security-actions,.visibility{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .profile-actions{padding:0 10px}.person .profile-actions .person-edit{margin:0}
 .settings-link{display:flex;align-items:center;gap:7px;border-radius:24px;border:1px solid var(--line);padding:8px 14px;font-weight:700}
@@ -97,3 +90,30 @@ dialog:has(#identity) .auth-actions button{min-height:44px;padding:8px 4px;backg
 
 .profile-actions .settings-link,.person .profile-actions .person-edit{font-size:13px;padding:8px 11px;min-height:44px}
 .private-info .visibility{margin:8px 0}
+
+main.setup-card{padding:clamp(20px,5svh,52px) 24px 26px;background:radial-gradient(ellipse 65% 210px at 50% 115px,var(--soft),transparent)}
+main.setup-card h1{font-size:clamp(24px,6vw,31px);line-height:1.25;margin:0 0 20px}
+#firstProfile .avatar-zone{text-align:center;margin-bottom:18px}
+#firstProfile .portrait-picker{display:flex;position:relative;flex-direction:column;align-items:center;width:fit-content;margin:0 auto;cursor:pointer;color:var(--rose);gap:10px}
+.avatar-ring{position:relative;display:grid;place-items:center;border-radius:50%;width:116px;aspect-ratio:1;background:var(--panel);box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--rose),0 12px 36px #9d174629;margin:6px}
+.avatar-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;position:absolute}
+.avatar-camera{display:grid;place-items:center;border-radius:50%;width:56px;height:56px;background:var(--soft)}
+.avatar-camera svg{width:28px;height:28px;stroke-width:1.7}
+.avatar-ring img:not([hidden])+.avatar-camera{position:absolute;bottom:0;right:-3px;background:var(--gradient);color:white;width:38px;height:38px;border:3px solid var(--panel)}
+.avatar-ring img:not([hidden])+.avatar-camera svg{width:18px;height:18px}
+#firstProfile .portrait-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.portrait-picker:focus-within .avatar-ring{outline:2px solid var(--ink);outline-offset:9px}
+#firstProfile [hidden],#firstProfile [role=alert]:empty{display:none}
+#firstProfile .remove-photo,main.setup-card>button{border:none;background:none;color:var(--sub);box-shadow:none;margin:0 auto;padding:4px 12px;min-height:40px;font-size:14px}
+#firstProfile>label{display:block;font-weight:600;font-size:14px;margin:0 0 15px}
+#firstProfile small{font-size:12px;font-weight:400;color:var(--sub)}
+.setup-field{display:block;position:relative;margin-top:6px}
+.setup-field>svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--rose);width:19px;height:19px;pointer-events:none}
+#firstProfile .setup-field :is(input,select){height:52px;background-color:var(--panel);border:1px solid var(--line);padding:10px 12px 10px 46px;margin:0;border-radius:16px;font-weight:400;box-sizing:border-box}
+#firstProfile .setup-field :focus{outline:2px solid var(--rose);outline-offset:1px}
+#birthday-hint{display:flex;align-items:center;gap:6px;margin:7px 0 0}
+#birthday-hint svg{width:13px;height:13px;flex-shrink:0}
+#firstProfile .cta{margin:6px 0;min-height:52px;gap:9px}
+@media(max-height:700px){main.setup-card{padding-top:18px}.avatar-ring{width:92px}main.setup-card h1{margin-bottom:12px}#firstProfile .avatar-zone{margin-bottom:10px}}
+
+#firstProfile>label>small:not(#birthday-hint){display:inline}

@@ -99,25 +99,45 @@ const accounts=(()=>{
    ${btn(L.register,"accounts.open('register')",'cta')}
    ${btn(L.login,"accounts.open('login')",'pill')}${choices}</main>`
   if(dob&&!editing)return ''
-  return `<main data-page="setup" class="welcome-card"><h1>${tr('ჩემი პროფილი','Your profile','Ваш профиль')}</h1>
+  return `<main data-page="setup" class="welcome-card setup-card"><h1>${dob?tr("პროფილის შეცვლა","Edit profile","Изменить профиль"):tr("შექმენი პროფილი","Set up your profile","Создайте профиль")}</h1>
   <form id="firstProfile" onsubmit="event.preventDefault();accounts.finish(this)">
-  <label class="portrait-picker"><img class="portrait" alt="" src="${hasPhoto?'/api/avatar':'/assets/logo.svg'}"><span>${icon('camera')}</span>
-  ${tr('ფოტო (არასავალდებულო)','Photo (optional)','Фото (необязательно)')}<input type="file" accept="image/jpeg,image/png,image/webp" onchange="accounts.photo(this)"></label>
-  ${btn(tr('ფოტოს წაშლა','Remove photo','Убрать фото'),'accounts.clearPhoto(this.form)','remove-photo').replace('<button ','<button type="button" '+(hasPhoto?'':'hidden '))}
-  ${input('nickname',tr('სახელი','Display name','Имя'),'text',db.name)}
-  ${!dob||page==='settings'?`<label>${dobLabel()}<input type="date" name="dob" autocomplete="bday" value="${safe(dob)}" required max="${today()}"></label>`:''}
-  ${dob||couples.linked?'':`<label>${tr('პარტნიორი','Partner','Партнёр')}<select name="partner">
+  <div class="avatar-zone">
+   <label class="portrait-picker">
+    <span class="avatar-ring"><img alt="" ${hasPhoto?'src="/api/avatar"':'hidden'}><span class="avatar-camera">${icon('camera')}</span></span>
+    <span class="photo-caption">${photoLabel(hasPhoto)}</span>
+    <input type="file" accept="image/jpeg,image/png,image/webp" onchange="accounts.photo(this)">
+   </label>
+   <small class="photo-optional" ${hasPhoto?'hidden':''}>${tr('არასავალდებულო','Optional','По желанию')}</small>
+   <button type="button" class="remove-photo" ${hasPhoto?'':'hidden'} onclick="accounts.clearPhoto(this.form)">${tr('ფოტოს წაშლა','Remove photo','Убрать фото')}</button>
+  </div>
+  <label>${tr('სახელი','Display name','Имя')}
+   <span class="setup-field">${icon('user')}<input name="nickname" autocomplete="nickname" maxlength="80" value="${safe(db.name)}" required placeholder="${tr('შენი სახელი','Your name','Ваше имя')}"></span>
+  </label>
+  ${!dob||page==='settings'?`<label>${dobLabel()}<span class="setup-field">${icon('cake')}<input type="date" name="dob" autocomplete="bday" value="${safe(dob)}" required max="${today()}" aria-describedby="birthday-hint"></span><small id="birthday-hint">${icon('lock-keyhole')}${tr('დაბადების თარიღს მხოლოდ შენ ხედავ.','Only you can see your birthday.','Дату рождения видите только вы.')}</small></label>`:''}
+  ${dob||couples.linked?'':`<label>${tr('პარტნიორი','Partner','Партнёр')} <small>· ${tr('არასავალდებულო','Optional','По желанию')}</small><span class="setup-field">${icon('heart')}<select name="partner">
   <option value="">${tr('მოგვიანებით','Skip for now','Позже')}</option>
   <option value="invite">${tr('მოწვევა','Invite my partner','Пригласить партнёра')}</option>
-  <option value="accept">${tr('კოდის შეყვანა','I have a code','У меня есть код')}</option></select></label>`}
-  <p role="alert"></p><button type="submit" class="cta">${tr('შენახვა','Save and continue','Сохранить')}</button></form>
+  <option value="accept">${tr('კოდის შეყვანა','I have a code','У меня есть код')}</option></select></span></label>`}
+  <p role="alert"></p><button type="submit" class="cta">${dob?tr('შენახვა','Save changes','Сохранить'):tr('გაგრძელება','Continue','Продолжить')}${icon(dob?'check':'arrow-right')}</button></form>
   ${dob?btn(tr('გაუქმება','Cancel','Отмена'),'accounts.edit(false)'):btn(L.logout,'accounts.logout()')}</main>`
  }
+ function photoLabel(active){
+  return active?tr('ფოტოს შეცვლა','Change photo','Сменить фото'):tr('ფოტოს დამატება','Add photo','Добавить фото')
+ }
+ function showPhoto(form,data){
+  const img=form.querySelector('.avatar-ring img')
+  img.hidden=!data
+  if(data)img.src=data
+  else img.removeAttribute('src')
+  form.querySelector('.photo-caption').textContent=photoLabel(!!data)
+  form.querySelector('.photo-optional').hidden=!!data
+  form.querySelector('.remove-photo').hidden=!data
+ }
  function clearPhoto(form){
-  form.querySelector('.remove-photo').hidden=true
+  form.querySelector('[role=alert]').textContent=''
   form.imageData=''
   form.querySelector('input[type=file]').value=''
-  form.querySelector('img').src='/assets/logo.svg'
+  showPhoto(form,null)
  }
  async function photo(input){
   const file=input.files[0],form=input.form,button=form.querySelector('.cta')
@@ -132,9 +152,8 @@ const accounts=(()=>{
    img.close()
    if(input.files[0]!==file)return
    const data=c.toDataURL('image/jpeg',.86)
-   form.querySelector('.remove-photo').hidden=false
-   form.imageData=data.split(',')[1];form.querySelector('img').src=data
-  }catch{form.querySelector('[role=alert]').textContent='Choose a JPG, PNG or WebP under 20 MB.'}
+   form.imageData=data.split(',')[1];showPhoto(form,data)
+  }catch{input.value='';form.querySelector('[role=alert]').textContent=tr('აირჩიე JPG, PNG ან WebP ფოტო (20 მბ-მდე).','Choose a JPG, PNG or WebP under 20 MB.','Выберите JPG, PNG или WebP до 20 МБ.')}
   finally{button.disabled=false}
  }
  async function finish(form){
