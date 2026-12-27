@@ -14,6 +14,7 @@ const accounts=(()=>{
   if(preview.has('preview'))return
   const session=await request()
   if(session.user){
+   await couples.init(session.user.id)
    guest={saved:db.saved,dates:db.dates}
    user=session.user;version=session.version
    Object.assign(db,{name:session.data.name,saved:session.data.saved,dates:session.data.dates})

@@ -5,7 +5,7 @@ function schedule(i=0,booking=false,index=-1){
  const x=db.dates[index]||{}
  modal(booking?'ჯავშნის მონახაზი':'ჩემი პაემნები',(booking?'<p>დემო · ბიზნესი ჯავშანს არ მიიღებს.</p>':'')+form(options('id',i)+input('when','თარიღი და დრო','datetime-local',x.when||((filters.day||today())+'T18:00'))+input('note','შენიშვნა','text',x.note,false)+selectField('reminder',['შეხსენება · დემო','15 min','1 h','24 h'],x.reminder),'plan:'+index,'კალენდარში დამატება'))
 }
-function month(){
+function month(calendarDates=db.dates){
  const date=new Date((filters.day||today())+'T12:00'),y=date.getFullYear(),m=date.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7
  const start=filters.view===1?date.getDate()-(date.getDay()+6)%7:1-offset
  const count=filters.view===1?7:offset+new Date(y,m+1,0).getDate()
@@ -13,7 +13,7 @@ function month(){
  Array.from({length:7},(_,i)=>`<small>${!db.lang?['ორ','სა','ოთ','ხუ','პა','შა','კვ'][i]:new Date(2024,0,i+1).toLocaleDateString(document.documentElement.lang,{weekday:'narrow'})}</small>`).join('')+
  Array.from({length:count},(_,j)=>{
  let d=new Date(y,m,start+j,12),day=stamp(d).slice(0,10)
- return start+j<1&&filters.view!==1?'<span></span>':btn(d.getDate(),`filters.day='${day}';render(false)`,(day===(filters.day||today())?'on ':'')+(db.dates.some(x=>x.when.startsWith(day))?'marked':''))
+ return start+j<1&&filters.view!==1?'<span></span>':btn(d.getDate(),`filters.day='${day}';render(false)`,(day===(filters.day||today())?'on ':'')+(calendarDates.some(x=>x.when.startsWith(day))?'marked':''))
  }).join('')+'</div>')+btn('დღეს','filters.day=today();render(false)')+btn('ყველა','filters.day=null;render(false)'))
 }
 function shiftMonth(n){

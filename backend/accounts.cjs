@@ -56,6 +56,7 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   const session=await auth(req,res,'get-session')
   return session?.user?.emailVerified?session.user:null
  }
+ require('./couples.cjs')(api,db,fail,user,guard)
  api.get('/api/account',async(req,res)=>{
   const u=await user(req,res)
   if(!u)return {user:null}
