@@ -37,12 +37,13 @@ function build(db,key,cloud=false,authRequest){
  api.get('/',async(req,res)=>res.type('text/html; charset=utf-8').send(
   fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
    .replace('src="data.js"','src="stories.js"></script><script src="couples.js"></script><script src="accounts.js"></script><script src="day.js"></script><script src="live.js"')
-   .replace('</head>','<link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/day.css"></head>')))
+   .replace('</head>','<link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/day.css"><link rel="stylesheet" href="/theme.css"></head>')))
  for(const name of ['membership.js','membership.css','app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/'+name,'../'+name)
  file('/offline/','public/offline.html')
  file('/offline/play.js','public/play.js')
  file('/offline/sw.js','public/games-worker.js')
  file('/live.js','public/live.js')
+ file('/theme.css','public/theme.css')
  file('/live.css','public/live.css')
  if(fs.existsSync(path.join(__dirname,'../assets/fonts/georgianMain.ttf'))){
   file('/assets/fonts/georgianMain.ttf','../assets/fonts/georgianMain.ttf')

@@ -121,11 +121,15 @@ async function run(){
   await p.reload()
   await p.waitForSelector('.journey')
   assert((await p.innerText('main')).includes('Private art walk'))
-  for(const r of ['places','search','home','map','feed','profile','settings','deals','favorites','random','ai-planner','assistant','notifications','games','games/snake','games/marble']){
+  for(const r of ['places','search','home','map','feed','profile','settings','deals','favorites','random','business-panel','couple','ai-planner','assistant','notifications','games','games/snake','games/marble']){
    await p.goto(url+'/#'+r)
    await p.waitForSelector('main[data-page="'+r+'"]')
    assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth),r)
   }
+  await p.goto(url+'/#random')
+  await p.locator('.choice-panel').first().locator('button').nth(1).click()
+  await p.click('main .cta')
+  await p.waitForSelector('#match .live-tile')
   await db.query("UPDATE wamo.venues SET published=false WHERE name='Gallery'")
   assert(!(await (await p.request.get(url+'/api/ideas')).json()).some(x=>x.title==='Test date'))
   assert.equal((await p.request.get(url+'/api/ideas/'+item.id+'/photo')).status(),404)
@@ -146,9 +150,10 @@ async function run(){
   await p.waitForSelector('.story-box')
   await p.screenshot({path:'.wamo-local/archive-test.png'})
   await p.goto(url+'/#ai-planner')
+  await p.click('#route-plan summary')
   await p.selectOption('#route-plan [name=city]','Test')
   await p.selectOption('#route-plan [name=count]','2')
-  await p.click('#route-plan button')
+  await p.click('#route-plan .cta')
   await p.click('#route-answer .cta')
   await p.waitForSelector('#customDay')
   await p.keyboard.press('Escape')

@@ -14,10 +14,10 @@ const membership=(()=>{
   const tag=n===3?'პოპულარული':n===12?'საუკეთესო ფასი':''
   return `<label class="mp-card"><span class="mp-choice"><input type="radio" name="duration" value="${i}">
    <span class="mp-title"><strong>${n} თვე</strong>${tag?'<em>'+tag+'</em>':''}</span></span>
-   <span class="mp-cost">${a<r?'<s>'+gel(r)+'</s>':''}<b>${gel(a)}</b></span>
-   <span class="mp-value">${gel(a/n)} თვეში</span><span class="mp-save">ზოგავ ${gel(r-a)}</span>
+   <span class="mp-cost">${a<r?'<s>'+gel(r)+'</s>':''}<b>${gel(a)}</b> / ${n} თვე</span>
+   <span class="mp-value">თვეში საშუალოდ<b>${gel(a/n)}</b></span><span class="mp-save">დაზოგავ<b>${gel(r-a)}</b></span>
    <span class="mp-foot"><em>${trial?trial+' დღე უფასოდ':'საცდელი პერიოდის გარეშე'}</em>ავტომატური განახლება ${every(n)}</span>
-   </label>`
+   <span class="mp-select">გეგმის არჩევა</span></label>`
  }
  async function mount(live=true,tick=0){
   const root=document.getElementById('membership')
@@ -48,7 +48,7 @@ const membership=(()=>{
    if((pending||busy)&&tick<12)setTimeout(()=>{if(root.isConnected&&root.querySelector('article')===article)mount(true,tick+1)},5000)
    return
   }
-  root.innerHTML=intro+(m?'<p>გადახდა ვერ შესრულდა. შეგიძლია თავიდან აირჩიო გეგმა.</p>':'')+
+  root.innerHTML=intro+(!ready?'<div class="billing-note">გადახდები ჯერ მიუწვდომელია. თანხა არ ჩამოგეჭრება.</div>':'')+(m?'<p>გადახდა ვერ შესრულდა. შეგიძლია თავიდან აირჩიო გეგმა.</p>':'')+
    '<p>აირჩიე შენთვის სასურველი პერიოდი. გამოწერა ინდივიდუალურია.</p>'+
    '<div class="mp-list" role="radiogroup" aria-label="გამოწერის პერიოდი">'+plans.map(card).join('')+'</div>'+
    (plans.length?`<article><strong id="mp-summary"></strong><p id="mp-next"></p>

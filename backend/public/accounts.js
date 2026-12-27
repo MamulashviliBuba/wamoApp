@@ -59,7 +59,8 @@ const accounts=(()=>{
    reset:tr('შეიყვანე ელფოსტაზე მიღებული კოდი და ახალი პაროლი.','Enter the code from your email and a new password.','Введите код из письма и новый пароль.'),
    verify:tr('შეიყვანე ელფოსტაზე მიღებული კოდი.','Enter the code sent to your email.','Введите код, отправленный на вашу почту.')
   }
-  modal(L[mode],`<form id="identity">
+  modal(L[mode],`<div class="auth-heading"><img src="/assets/logo.svg" alt="წამო"><h1>${L[mode]}</h1><p>${intro[mode]||''}</p></div>
+   ${['register','login'].includes(mode)?'<button class="google" onclick="accounts.google(this)"><img src="/assets/google.svg" alt="">'+tr('Google-ით გაგრძელება','Continue with Google','Продолжить с Google')+'</button><div class="auth-divider">'+tr('ან','OR','ИЛИ')+'</div>':''}<form id="identity">
    <p class="auth-intro">${intro[mode]||''}</p>
    <label>Email<input type="email" name="email" value="${safe(email)}" autocomplete="email" placeholder="name@example.com" required></label>
    ${code?`<label>${tr('კოდი','Code','Код')}<input name="otp" inputmode="numeric" autocomplete="one-time-code" required></label>`:''}
