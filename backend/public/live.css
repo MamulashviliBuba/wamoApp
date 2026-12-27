@@ -19,3 +19,9 @@ main.welcome-card{width:min(100%,460px);margin:0 auto;padding:22px 20px 40px;tex
 .welcome-card form{text-align:left;min-width:0}.welcome-card label{display:block;margin:10px 0}
 .welcome-card input,.welcome-card select{display:block;width:100%;max-width:100%;min-width:0;font-size:16px}
 .welcome-card [role=alert]{color:#e25374}
+
+@font-face{font-family:WamoSignIn;src:url('/assets/fonts/georgianMain.ttf') format('truetype');font-display:swap;unicode-range:U+10A0-10FF,U+1C90-1CBF}
+main[data-page="login"].welcome-card>h1,main[data-page="login"].welcome-card>button{font-family:WamoSignIn,geo,Arial,sans-serif}
+main[data-page="login"].welcome-card>h1{font-size:38px;line-height:1.25;margin:24px auto 18px;font-weight:400}
+main[data-page="login"].welcome-card>button{font-size:16px;display:flex;align-items:center;gap:10px}
+.welcome-card>button.google img{width:20px;height:20px;object-fit:contain;flex:none}

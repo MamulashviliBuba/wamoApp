@@ -55,7 +55,7 @@ function build(db,key,cloud=false,authRequest){
  }
  for(const n of fs.readdirSync(path.join(__dirname,'../assets'))){
   if(!cloud)file('/demo/assets/'+n,'../assets/'+n)
-  if(n==='logo.svg'||n==='lucide.min.js'||n.endsWith('.jpg')||n.endsWith('.woff2'))file('/assets/'+n,'../assets/'+n)
+  if(n==='google.svg'||n==='logo.svg'||n==='lucide.min.js'||n.endsWith('.jpg')||n.endsWith('.woff2'))file('/assets/'+n,'../assets/'+n)
  }
  api.get('/health',async()=>({status:'ok'}))
  api.get('/api/venues',async req=>{

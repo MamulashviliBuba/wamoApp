@@ -84,11 +84,10 @@ const accounts=(()=>{
   const choices=languages()
   if(!user)return `<main class="welcome-card" data-page="login">
    <div class="welcome-photo"><img src="/assets/evening.jpg" alt=""><img class="brandmark" src="/assets/logo.svg" alt="Wamo"></div>
-   <h1>${tr('წამო ერთად','Let’s go together','Пойдём вместе')}</h1>
-   <p>${tr('დაგეგმე პაემანი ორისთვის','Plan your next date together.','Планируйте свидания вдвоём.')}</p>
+   <h1 lang="ka">წამო</h1>
    ${preview.get('signin')==='retry'?'<p>Google sign-in was interrupted. Please try again.</p>':''}
-   ${btn(tr('Google-ით გაგრძელება','Continue with Google','Продолжить с Google'),'accounts.google(this)','google')}
-   ${btn(L.register+' · Email',"accounts.open('register')",'cta')}
+   ${btn('<img src="/assets/google.svg" alt="" width="20" height="20">'+tr('Google-ით გაგრძელება','Continue with Google','Продолжить с Google'),'accounts.google(this)','google')}
+   ${btn(L.register,"accounts.open('register')",'cta')}
    ${btn(L.login,"accounts.open('login')",'pill')}${choices}</main>`
   if(age&&!editing)return ''
   return `<main data-page="setup" class="welcome-card"><h1>${tr('ჩემი პროფილი','Your profile','Ваш профиль')}</h1>
