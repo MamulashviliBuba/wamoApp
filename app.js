@@ -207,7 +207,7 @@ function chooseDate(){
  $('#match').innerHTML=d?'<h2>საუკეთესო დამთხვევა</h2>'+hero(d)+line(d)+box(d.category+' · '+d.city+' · −₾'+(d.old-d.price))+btn(icon('share-2'),'id='+d.id+';shareDate()')+btn('კალენდარში დამატება','plan('+d.id+')')+btn('ფავორიტები',"toggle('saved',"+d.id+")")+btn(icon('repeat'),'chooseDate()'):box('ამ ბიუჯეტში შეთავაზება არ არის.');icons();translateUI($('#match'));$('#match').scrollIntoView({block:'center'})
 }
 
-function subscription(){return wallet()+db.redemptions.map(x=>entry('date/'+x.id,'check',catalog[x.id].title+' · ₾'+x.amount)).join('')+ title('ჩემი გამოწერა','დემო · გადახდები გამორთულია')+box('ყველა პარტნიორის ფასდაკლება<br>შენახული დანაზოგი და ვიზიტების ისტორია<br>გაუქმება ნებისმიერ დროს')+[[1,15],[6,48],[12,84]].map(([m,p])=>box(`<div class="between"><b>${m} თვე</b><strong class="gold">₾${p}</strong></div><p>₾${p/m} / თვე · ავტომატური განახლება</p><button class="cta" disabled>დაიწყე 7-დღიანი უფასო პერიოდი</button>`)).join('')+'<h2>გადახდების ისტორია</h2><p>გადახდები ჯერ არ არის</p>'}
+function subscription(){return membership.page()+wallet()+db.redemptions.map(x=>entry('date/'+x.id,'check',catalog[x.id].title+' · ₾'+x.amount)).join('')}
 function businessPanel(){return pic('wine','studioPhoto')+title(safe(db.application?.name||'ღვინის სახლი მარანი'),'მართეთ შეთავაზებები და ნახეთ შედეგები')+insights()+entry('for-business','pencil','ბიზნესის მონაცემების განახლება')+'<h2>ჩემი პაემნის გამოცდილებები</h2>'+btn('შეთავაზების დამატება','offerEditor()','primary')+offerList()+line(catalog[2])+line(catalog[3])}
 function admin(){return moderation()+insights()+offerList()+ title('ადმინ პანელი','ლოკალური მონაცემები')+stats([[catalog.length,'იდეა'],[db.posts.length,'პოსტი'],[db.offers.length,'ახალი']])+chips('panel',['შეთავაზებები','პოსტები','განაცხადები'])+(filters.panel===1?db.posts.map((p,i)=>link('post/'+i,safe(p.text),'entry')).join(''):filters.panel===2?box(db.application?safe(db.application.name)+' · '+safe(db.application.address):'განაცხადები არ არის'):catalog.map(line).join(''))}
 const pages={
@@ -242,6 +242,7 @@ function render(reset=true){
  let standalone=['onboarding','intro','setup'].includes(page)
  app.innerHTML=standalone?welcome():'<main data-page="'+page+'">'+head()+pages[page]()+'</main>'+navigation()
  enhance()
+ if(page==='subscription')membership.mount(false)
  document.querySelectorAll('img[src="assets/logo.svg"]').forEach(el=>el.style.filter='hue-rotate('+(db.hue||0)+'deg)')
  icons()
  if($('canvas'))previewGame()

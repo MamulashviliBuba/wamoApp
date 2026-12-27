@@ -159,7 +159,7 @@ function diary(){
   }).join('')+(!db.dates.length?entry('places','map-pin','ადგილები'):'')
 }
 function menu(){
- return `<aside id="main-menu" hidden>${link('home','<img src="assets/logo.svg" alt="">წამო','brand')}${[...tabs,['deals','tag','წამოს შეთავაზებები'],['random','dices','შემირჩიე პაემანი'],['map','map','რუკა'],['favorites','bookmark','ფავორიტები'],['games','gamepad-2','თამაშები'],['settings','settings','პარამეტრები']].map(([p,i,t,e,r])=>drawerItem(p,i,e?tr(t,e,r):t)).join('')}<a href="/manage">${icon('shield')} ${tr('მართვა','Manage','Управление')}</a></aside>`
+ return `<aside id="main-menu" hidden>${link('home','<img src="assets/logo.svg" alt="">წამო','brand')}${[...tabs,['deals','tag','წამოს შეთავაზებები'],['random','dices','შემირჩიე პაემანი'],['map','map','რუკა'],['favorites','bookmark','ფავორიტები'],['games','gamepad-2','თამაშები'],['subscription','crown','ჩემი გამოწერა'],['settings','settings','პარამეტრები']].map(([p,i,t,e,r])=>drawerItem(p,i,e?tr(t,e,r):t)).join('')}<a href="/manage">${icon('shield')} ${tr('მართვა','Manage','Управление')}</a></aside>`
 }
 function profileLive(){
  return `<div class="profile-space">${accounts.panel()}
@@ -177,6 +177,7 @@ function pick(){
  `<form onsubmit="event.preventDefault();liveWamo.pick(this)">${input('budget',tr('ბიუჯეტი ორისთვის ₾','Budget for two ₾','Бюджет на двоих ₾'),'number','',false)}${input('duration',tr('წუთი','Minutes','Минуты'),'number','',false)}<button class="cta">${icon('dices')} ${tr('შემირჩიე','Choose for me','Подобрать')}</button></form><div id="match"></div>`
 }
 const screens={
+ subscription:()=>membership.page(),
  home,places:browse,search:browse,map:browse,feed:browse,date:detail,business:detail,
  random:pick,'ai-planner':pick,assistant:pick,calendar:diary,profile:profileLive,settings:accounts.settings,
  favorites:()=>title('ფავორიტები',local())+cards(all.filter(x=>db.saved.includes(x.id))),
@@ -201,6 +202,7 @@ function paint(reset=true){
  const body=failed?box(btn(tr('სცადე ხელახლა','Retry','Повторить'),'liveWamo.sync()')):loading?box(tr('იტვირთება…','Loading…','Загрузка…')):screens[page]()
  app.innerHTML=standalone?body:'<main data-page="'+page+'">'+head()+body+'</main>'+navigation()
  enhance();icons()
+ if(page==='subscription')membership.mount(true)
  if($('canvas'))previewGame()
  for(const el of app.querySelectorAll('button:not([aria-label])'))if(!el.textContent.trim())el.ariaLabel=el.querySelector('svg')?.getAttribute('data-lucide')||'Wamo'
  if(reset)scrollTo(0,routeY)

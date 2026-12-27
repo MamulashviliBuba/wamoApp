@@ -38,7 +38,7 @@ function build(db,key,cloud=false,authRequest){
   fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
    .replace('src="data.js"','src="couples.js"></script><script src="accounts.js"></script><script src="day.js"></script><script src="live.js"')
    .replace('</head>','<link rel="stylesheet" href="/live.css"><link rel="stylesheet" href="/day.css"></head>')))
- for(const name of ['app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/'+name,'../'+name)
+ for(const name of ['membership.js','membership.css','app.js','community.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/'+name,'../'+name)
  file('/live.js','public/live.js')
  file('/live.css','public/live.css')
  if(fs.existsSync(path.join(__dirname,'../assets/fonts/georgianMain.ttf'))){
@@ -46,9 +46,9 @@ function build(db,key,cloud=false,authRequest){
   if(!cloud)file('/demo/assets/fonts/georgianMain.ttf','../assets/fonts/georgianMain.ttf')
  }
  file('/manage','public/manage.html')
- for(const n of ['day.js','day.css','directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
+ for(const n of ['plans.js','plans.css','day.js','day.css','directory.js','manage.js','catalog.css'])file('/'+n,'public/'+n)
  if(!cloud)file('/demo/','../index.html')
- if(!cloud)for(const n of ['app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/demo/'+n,'../'+n)
+ if(!cloud)for(const n of ['membership.js','membership.css','app.js','community.js','data.js','design.css','discovery.js','games.js','locale.js','planning.js','state.js','style.css','flags.css'])file('/demo/'+n,'../'+n)
  for(const flag of ['Flag_of_Georgia.svg.webp','Flag_of_the_United_Kingdom.svg.webp','Flag_of_Russia.svg.webp']){
   file('/assets/flags/'+flag,'../assets/flags/'+flag)
   if(!cloud)file('/demo/assets/flags/'+flag,'../assets/flags/'+flag)
@@ -76,6 +76,7 @@ function build(db,key,cloud=false,authRequest){
    if(secret.length!==provided.length||!timingSafeEqual(secret,provided))fail(401,'Enter the local admin key')
   })
   require('./photos.cjs').routes(api,admin,db,uuid,fail)
+  require('./billing.cjs').admin(admin,db,fail)
   require('./ideas.cjs')(api,admin,db,field,uuid,fail)
   admin.get('/venues',async()=> (await db.query(`SELECT v.id,v.name,v.city,v.address,v.category,v.source,v.outreach,v.published,v.agreement,v.archived,octet_length(v.photo) photo_size,v.checked_on::text AS checked_on,
    COALESCE((SELECT json_agg(o ORDER BY created_at DESC) FROM wamo.offers o WHERE o.venue_id=v.id),'[]'::json) offers

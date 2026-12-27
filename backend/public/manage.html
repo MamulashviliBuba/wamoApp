@@ -1,10 +1,13 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wamo · Date studio</title><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/day.css"><body>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wamo · Date studio</title><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/day.css"><link rel="stylesheet" href="/plans.css"><body>
 <header><img src="/assets/logo.svg" alt="Wamo"><b>Date studio</b><a href="/">View directory ↗</a></header>
 <h1>Plan a date</h1>
 <form id="auth"><label>Admin key<input name="key" type="password" required autocomplete="off"></label><button class="accent">Unlock</button></form>
 <output id="message" role="status"></output>
 <main hidden id="private">
 <nav><button class="accent" id="addIdea">+ Add date</button><button id="new">+ Add place</button><button id="lock">Lock</button></nav>
+<details id="plans" lang="ka"><summary>გამოწერების მართვა</summary>
+<p>თანხები მიუთითე ლარში. ცვლილებები ეხება მხოლოდ ახალ გამოწერებს. არსებული პირობები უცვლელი რჩება.</p>
+<div></div><p role="status"></p></details>
 <form hidden id="venue">
 <aside class="preview">
 <small>LIVE PREVIEW</small>
@@ -54,4 +57,4 @@
 <label><input type="checkbox" name="published"> Publish when all places are visible</label>
 <p>Save unchecked to keep a draft. This is an editorial suggestion, not an offer. Discounts require separate approval.</p>
 <button class="accent">Save date</button></section></form>
-<h2>Dates</h2><div id="ideas"></div><h2>Place library</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/day.js"></script><script src="/manage.js"></script></body></html>
+<h2>Dates</h2><div id="ideas"></div><h2>Place library</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/day.js"></script><script src="/manage.js"></script><script src="/plans.js"></script></body></html>

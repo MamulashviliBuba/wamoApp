@@ -115,6 +115,7 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   if(!rows[0]?.avatar?.length)fail(404,'No photo')
   return res.type('image/jpeg').send(rows[0].avatar)
  })
+ require('./billing.cjs').routes(api,db,fail,user,guard)
  require('./couples.cjs')(api,db,fail,user,guard)
  api.put('/api/visibility',async(req,res)=>{
   guard(req)
