@@ -216,6 +216,17 @@ header .row:last-child a.on{background:var(--soft);color:var(--rose)}
 .live-header>.row:last-child{display:flex;gap:4px}
 .live-header>.row:last-child a{width:44px;height:44px;min-height:44px}
 #app main .intro h1,#app main h1{font:700 clamp(25px,7.2vw,32px)/1.28 var(--ui);letter-spacing:-.75px}
+#app main[data-page=places] .intro>div{flex:1;min-width:0}
+#app main[data-page=places] .intro h1{margin:0;text-align:left;font-family:geo,var(--ui);font-size:clamp(30px,8.6vw,36px);font-weight:700;line-height:1.15;letter-spacing:-.025em}
+#app main[data-page=places] .intro .kicker{display:block;font-size:13px;line-height:1.2}
+#app main[data-page=places] .intro p{margin:6px 0 0;line-height:1.3;font-size:clamp(13px,4vw,15px)}
+#app main[data-page=places] #results>.section{position:relative;align-items:center;margin:22px 0 10px;padding-bottom:10px}
+#app main[data-page=places] #results>.section::after{content:"";position:absolute;bottom:0;inset-inline:6%;height:1px;background:linear-gradient(90deg,transparent,#97879566 18% 82%,transparent)}
+#app main[data-page=places] #results>.section>:is(b,small){margin:0;line-height:20px}
+#app main[data-page=places] #results>.section>b{font-family:geo,var(--ui);font-weight:400;font-size:15px;color:color-mix(in srgb,var(--ink) 65%,var(--sub))}
+@font-face{font-family:WamoCount;src:url('/assets/noto-sans-georgian-georgian-300-normal.woff2') format('woff2');font-weight:300;font-display:swap}
+#app main[data-page=places] #results>.section>small{font-family:WamoCount,var(--ui);font-weight:300;color:color-mix(in srgb,var(--sub) 40%,#888)}
+html.light #app main[data-page=places] #results>.section>small{color:#706d72}
 #app main h2{font:800 18px/1.4 var(--ui);letter-spacing:-.3px}
 main .intro .kicker,.welcome-line small{color:var(--rose);font:700 14px/1.5 var(--ui);letter-spacing:0}
 .welcome-line,.hero-line,.hero-line span,.shortcuts,.shortcuts a,.shortcuts span,.launch a,.sample-step,.tray-action,.add-stop,.venue-actions,.place-row,.fold summary{display:flex;align-items:center;gap:9px}
@@ -273,47 +284,57 @@ main .live-tile article small{font-size:14px;color:var(--sub)}
 .live-tile .add-stop{margin:0 9px 10px;width:calc(100% - 18px)}
 .place-row .add-stop{flex:none}
 main[data-page=places] #results>.grid{grid-template-columns:minmax(0,1fr);gap:16px}
-main[data-page=places] #results .place-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;aspect-ratio:18/25;border-radius:23px;background:linear-gradient(160deg,var(--panel) 65%,var(--soft)),var(--panel);animation:place-tile-enter .28s ease-out;transition:transform .2s ease,box-shadow .2s ease}
-main[data-page=places] #results .place-tile .card{display:grid;grid-column:1;grid-row:1/-1;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,6fr) minmax(0,4fr);width:100%;height:100%;padding:6px;background:transparent;transition:transform .18s ease}
-main[data-page=places] #results .place-tile .scene{min-height:0;aspect-ratio:auto;border-radius:17px;background:var(--raised)}
+main[data-page=places] #results .place-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;width:100%;min-width:0;aspect-ratio:18/24;min-height:424px;max-height:540px;container-type:inline-size;border-radius:26px;background:color-mix(in srgb,var(--panel) 56%,var(--bg));box-shadow:0 16px 36px -24px #0007;animation:place-tile-enter .28s ease-out;transition:transform .2s ease,box-shadow .2s ease}
+main[data-page=places] #results .place-tile .card{display:grid;grid-column:1;grid-row:1/-1;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,6fr) minmax(0,4fr);width:100%;height:100%;padding:7px 0 0;background:transparent;transition:transform .18s ease}
+main[data-page=places] #results .place-tile .scene{min-height:0;aspect-ratio:auto;margin-inline:7px;border-radius:19px;background:var(--raised)}
 main[data-page=places] #results .place-tile :is(.scene,article){grid-column:1/-1}
-main[data-page=places] #results .place-tile .scene:before{background:linear-gradient(180deg,#100c1240,transparent 45%)}
+main[data-page=places] #results .place-tile .scene:before{background:linear-gradient(180deg,#100c122b,transparent 28%,transparent 62%,#100b1666)}
 main[data-page=places] #results .place-tile .scene img{transition:transform .35s ease}
 main[data-page=places] #results .place-tile .scene img[src="/assets/logo.svg"]{object-fit:contain;padding:22%;background:linear-gradient(145deg,var(--soft),var(--raised))}
-main[data-page=places] #results .place-tile .scene .cut{--gold:#f5c46b;top:auto;bottom:10px;left:10px;padding:6px 8px;border:1px solid #f5c46b66;border-radius:9px;background:#1a121be8;color:var(--gold);font:600 13px/1.2 WamoPrice,geo,Arial,sans-serif}
-main[data-page=places] #results .place-tile article{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;gap:3px;min-height:0;padding:8px 8px 5px}
+main[data-page=places] #results .place-tile .scene .cut{--gold:#67310d;top:10px;bottom:auto;left:10px;gap:6px;padding:6px 11px;border:1px solid #ffdf94;border-radius:30px;background:linear-gradient(45deg,transparent 38%,#fff6caab 50%,transparent 62%) 100% 0/300% 100% no-repeat,linear-gradient(115deg,#ffda8b,#ee9d28);animation:place-badge-sweep 3s ease-in-out infinite;backdrop-filter:blur(14px);box-shadow:0 3px 12px #13091330;color:var(--gold);font:600 14px/1.2 WamoPrice,geo,Arial,sans-serif}
+main[data-page=places] #results .place-tile article{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;gap:4px;min-height:0;padding:clamp(10px,calc(13cqi - 29px),21px) 4.5cqi 0}
 main[data-page=places] #results .place-tile :is(.place-info,.place-tags){grid-column:1/-1}
 main[data-page=places] #results .place-tile .place-info{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-main[data-page=places] #results .place-tile article b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 24px/1.15 Instrument,geo,Arial,sans-serif;-webkit-text-stroke:.2px currentColor}
-main[data-page=places] #results .place-tile .place-city{display:flex;align-items:center;flex:none;gap:5px;max-width:45%;overflow:hidden;white-space:nowrap;margin:0;color:var(--sub);font:500 12px/1.35 var(--ui)}
-main[data-page=places] #results .place-tile .place-city svg{flex:none;width:14px;height:14px;color:var(--rose)}
-main[data-page=places] #results .place-tile .place-tags{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:8px;margin-top:5px}
-main[data-page=places] #results .place-tile :is(.place-category,.place-mood){display:flex;align-items:center;justify-content:center;min-width:0;padding:3px 7px;border-radius:9px;background:var(--soft);color:var(--rose);text-align:center;font:600 11px/1.25 var(--ui)}
-main[data-page=places] #results .place-tile :is(.place-category,.place-mood)>span{display:-webkit-box;min-width:0;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-main[data-page=places] #results .place-tile .place-footer{display:flex;grid-column:1;grid-row:2;align-items:flex-end;justify-content:space-between;align-self:end;gap:2px;z-index:1;min-width:0;margin:0 10px 16px 14px;pointer-events:none}
-main[data-page=places] #results .place-tile .place-price{container-type:inline-size;display:flex;flex:1;flex-wrap:wrap;align-items:center;gap:2px clamp(2px,calc(15vw - 46px),8px);min-width:0}
-main[data-page=places] #results .place-tile .place-price small{margin:0;color:var(--sub);font:500 10px/1.3 var(--ui)}
+main[data-page=places] #results .place-tile article b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 24px/1.15 Instrument,geo,Arial,sans-serif;-webkit-text-stroke:.2px currentColor}
+main[data-page=places] #results .place-tile .place-city{display:flex;align-items:center;flex:none;gap:2px;max-width:45%;overflow:hidden;white-space:nowrap;margin:0;color:color-mix(in srgb,var(--sub) 65%,#888);font:400 12px/1.35 var(--ui)}
+main[data-page=places] #results .place-tile .place-city svg{flex:none;width:14px;height:14px;color:currentColor}
+main[data-page=places] #results .place-tile .place-tags{display:flex;min-width:0;align-items:stretch;gap:5px;transform-origin:left center;transform:scaleX(var(--tag-scale,1));font:500 var(--tag-size,clamp(10.5px,3.12cqi,12.8px))/1.25 geo,var(--ui);margin-top:clamp(5px,calc(8cqi - 19px),12px)}
+main[data-page=places] #results .place-tile :is(.place-category,.place-mood){display:flex;align-items:center;justify-content:center;min-width:0;gap:3px;padding:5px clamp(4px,calc(7cqi - 16px),7px);min-height:28px;border:1px solid #cf829a40;border-radius:22px;background:#cb62831a;color:color-mix(in srgb,var(--rose) 38%,currentColor);text-align:center;font:inherit;white-space:nowrap;overflow:hidden}
+main[data-page=places] #results .place-tile :is(.place-category,.place-mood)>span{flex:none;white-space:nowrap}
+main[data-page=places] #results .place-tile .place-footer{display:flex;grid-column:1;grid-row:2;align-items:flex-end;justify-content:space-between;align-self:end;gap:2px;z-index:1;min-width:0;padding-top:clamp(8px,calc(8cqi - 15px),20px);position:relative;border-top:1px solid transparent;margin:0 4.5cqi 4.2cqi;pointer-events:none}
+main[data-page=places] #results .place-tile .place-footer::before{content:"";position:absolute;inset-inline:0;top:clamp(-11px,calc(22px - 9cqi),-6px);height:1px;background:linear-gradient(to right,transparent,#97879550 30%,#97879550 70%,transparent)}
+main[data-page=places] #results .place-tile .place-price{container-type:inline-size;display:flex;flex:1;flex-wrap:wrap;align-items:baseline;gap:2px 5px;min-width:0}
+main[data-page=places] #results .place-tile .place-price small{display:flex;align-items:center;min-height:44px;margin:0;color:var(--sub);font:600 13px/1.3 var(--ui)}
 main[data-page=places] #results .place-tile .place-price>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px}
 main[data-page=places] #results .place-tile .place-price>:is(div,del){transform:translateY(clamp(0px,3cqi,6px))}
 main[data-page=places] #results .place-tile .place-price del{max-width:100%;overflow-wrap:anywhere;text-align:right;color:var(--sub);font:400 14px/1.2 WamoPrice,geo,Arial,sans-serif;font-size:clamp(10px,9cqi,14px)}
-main[data-page=places] #results .place-tile .place-price strong{max-width:100%;overflow-wrap:anywhere;color:var(--gold);font:600 36px/1.1 WamoPrice,geo,Arial,sans-serif;font-size:clamp(16px,max(16cqi,26cqi - 15.5px),36px)}
+main[data-page=places] #results .place-tile .place-price strong{max-width:100%;overflow-wrap:anywhere;color:var(--gold);font:400 36px/1.1 WamoPrice,geo,Arial,sans-serif;font-size:clamp(16px,max(16cqi,26cqi - 15.5px),36px)}
 main[data-page=places] #results .place-tile .place-currency{font-family:Arial,sans-serif;font-weight:400}
-main[data-page=places] #results .place-tile .place-digits{-webkit-text-stroke:.3px currentColor}
+main[data-page=places] #results .place-tile .place-digits{-webkit-text-stroke:.025em currentColor}
 main[data-page=places] #results .place-tile .place-price :is(strong,del){font-variant-numeric:tabular-nums}
 @supports ((-webkit-background-clip:text) or (background-clip:text)){
- main[data-page=places] #results .place-tile :is(.place-price strong,.place-discount){--price-shine:#fff1b1;background:linear-gradient(100deg,var(--gold) 0%,var(--gold) 35%,var(--price-shine) 50%,var(--gold) 65%,var(--gold) 100%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:place-price-shine 3.2s ease-in-out infinite alternate}
+ main[data-page=places] #results .place-tile .place-discount{--flash:#a75710}
+ main[data-page=places] #results .place-tile :is(.place-price strong,.place-discount){--price-shine:var(--flash,#fff1b1);background:linear-gradient(100deg,var(--gold) 0%,var(--gold) 35%,var(--price-shine) 50%,var(--gold) 65%,var(--gold) 100%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:place-price-shine 3.2s ease-in-out infinite alternate}
  html.light main[data-page=places] #results .place-tile .place-price strong{--price-shine:#c58a24}
 }
-main[data-page=places] #results .place-tile .save{top:12px;right:12px;width:44px;height:44px;min-height:44px;border:1px solid #ffffff36;background:#1a121bcc;backdrop-filter:blur(10px);transition:transform .18s ease,background .18s ease}
+main[data-page=places] #results .place-tile .save{top:calc(60% - 51px);right:17px;width:44px;height:44px;min-height:44px;border:1px solid #ffffff52;background:#35323a99;box-shadow:0 4px 16px #0a05172e;backdrop-filter:blur(16px);transition:transform .18s ease,background .18s ease}
 main[data-page=places] #results .place-tile .save svg{width:19px;height:19px}
-main[data-page=places] #results .place-tile .add-stop{position:relative;flex:none;width:auto;min-height:44px;margin:0;padding:8px 13px 8px 11px;border:1px solid #ffffff36;border-radius:14px;background:#1a121bd9;color:white;backdrop-filter:blur(10px);font:500 16px/1.3 WamoPlaceControl,var(--font-control);pointer-events:auto;transition:transform .18s ease,background .18s ease}
+main[data-page=places] #results .place-tile .add-stop{position:relative;flex:none;width:auto;min-height:44px;margin:0;padding:8px 11px 8px 9px;border:1px solid #94879566;border-radius:14px;background:linear-gradient(120deg,#94879530,#94879512);color:inherit;box-shadow:inset 0 1px #ffffff24;font:500 16px/1.3 WamoPlaceControl,var(--font-control);pointer-events:auto;transition:transform .18s ease,background .18s ease}
 main[data-page=places] #results .place-tile .add-stop[aria-pressed=true]{border-color:transparent;background:#143a32ed;color:#c5fff0}
+main[data-page=places] #results .place-tile .add-stop:is(:lang(en),:lang(ru)) svg{position:relative;top:1px}
 main[data-page=places] #results .place-tile .add-stop[aria-pressed=true] svg{animation:place-check-in .25s ease-out}
 main[data-page=places] #results .place-tile :is(.card,.save,.add-stop):focus-visible{outline-offset:-3px}
 main[data-page=places] #results .place-tile :is(.save,.add-stop):active{transform:scale(.94)}
 main[data-page=places] #results .place-tile .card:active{transform:scale(.98)}
+main[data-page=places] #results .place-tile .place-tags svg{flex:none;width:clamp(11px,calc(7cqi - 10px),14px);height:auto}
+main[data-page=places] #results .place-tile .place-mood svg{color:var(--gold)}
+main[data-page=places] #results .place-tile .place-tags>span{flex:none}
+main[data-page=places] #results .place-tile .place-basis{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+main[data-page=places] #results .place-tile .save.liked{background:#fff1f5;color:#c2315b;border-color:#fff1f5}
+main[data-page=places] #results .place-tile .add-stop[aria-pressed=true]{box-shadow:none}
 @keyframes place-tile-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes place-check-in{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+@keyframes place-badge-sweep{0%{background-position:100% 0,0 0}65%,100%{background-position:0 0,0 0}}
 @keyframes place-price-shine{from{background-position:100% 0}to{background-position:0 0}}
 @media(hover:hover){main[data-page=places] #results .place-tile:hover{transform:translateY(-3px);box-shadow:0 16px 34px -22px #000b}main[data-page=places] #results .place-tile .card:hover .scene img{transform:scale(1.04)}}
 @media(prefers-reduced-motion:reduce){main[data-page=places] #results .place-tile,main[data-page=places] #results .place-tile *{animation:none!important;transition:none!important}main[data-page=places] #results .place-tile:hover,main[data-page=places] #results .place-tile :is(.card,.save,.add-stop):active{transform:none}}
@@ -337,6 +358,8 @@ main[data-page=places] .fold>summary{display:grid;grid-template-columns:44px min
 main[data-page=places] .fold>summary::-webkit-details-marker{display:none}
 main[data-page=places] .fold>summary>svg{box-sizing:content-box;padding:10px;border-radius:14px;background:var(--soft);color:var(--rose)}
 main[data-page=places] .filter-title{display:grid;gap:2px;min-width:0;text-align:center}
+/* GeorgianMain sits above the visual center of its line box. */
+main[data-page=places] .filter-title:lang(ka){position:relative;top:2px}
 main[data-page=places] .filter-title b{color:var(--ink);font:700 15px/1.35 var(--font-main)}
 main[data-page=places] .filter-title small{font:400 12px/1.4 var(--font-main)}
 main[data-page=places] .fold>summary:after{content:'';flex:none;width:30px;height:30px;border-radius:50%;background-color:var(--raised);background-image:linear-gradient(var(--rose),var(--rose)),linear-gradient(var(--rose),var(--rose));background-position:center;background-repeat:no-repeat;background-size:12px 2px,2px 12px;transition:transform .2s ease,background-size .2s ease}

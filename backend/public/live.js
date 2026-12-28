@@ -87,11 +87,53 @@ function createLive(){
   if(!vs.length)return go('places')
   custom(null,-1,null,{heading:vs.map(x=>x.name).join(' → ').slice(0,130),stops:seedStops(vs),fromTray:true})
  }
+ const categoryIcons=new Map([
+  ['კვება და სასმელი რესტორნები','utensils'],['კულტურა და ხელოვნება','theater'],
+  ['ბუნება და სეირნობა','trees'],['აქტიური და გასართობი','gamepad-2'],
+  ['შემეცნებითი და შემოქმედებითი','palette'],['რელაქსი და მოულოდნელი ადგილები','flower-2']
+ ])
+ const moodIcons=new Map([
+  ['რომანტიკული','heart'],['მყუდრო','sparkles'],['მხიარული','smile'],['აქტიური','zap'],
+  ['აზარტული','dice-5'],['შემოქმედებითი','paintbrush'],['კულტურული','landmark'],
+  ['თავისუფალი','wind'],['სპონტანური','shuffle'],['განსაკუთრებული','star']
+ ])
+ function placeTags(x){
+  const category=x.main_category||x.category||''
+  const moods=moodRules.filter(rule=>venueMood(x,rule)).map(rule=>rule.name)
+  const symbol=categoryIcons.get(category)||(/კვება|food|restaurant|café/i.test(category)?'utensils':'tags')
+  const tag=(type,image,label,title=label)=>'<span class="place-'+type+'" title="'+safe(title)+'">'+icon(image)+'<span>'+safe(label)+'</span></span>'
+  const mood=moods[0],extra=moods.length>1?' +'+(moods.length-1):''
+  return '<div class="place-tags">'+(category?tag('category',symbol,category):'')+
+   (mood?tag('mood',moodIcons.get(mood)||'sparkles',mood+extra,moods.join(' · ')):'')+'</div>'
+ }
+ // Measure the rendered Georgian labels together so short labels keep their normal size.
+ function fitTags(rows){
+  for(const row of rows){row.style.removeProperty('--tag-size');row.style.removeProperty('--tag-scale')}
+  const sizes=rows.map(row=>{
+   const labels=[...row.querySelectorAll(':scope > span > span')]
+   if(!labels.length)return
+   const available=row.clientWidth-2
+   const text=labels.reduce((n,label)=>n+label.getBoundingClientRect().width,0)
+   const width=[...row.children].reduce((n,pill)=>n+pill.getBoundingClientRect().width,0)+parseFloat(getComputedStyle(row).columnGap)*(labels.length-1)
+   if(width>available&&text)return Math.max(9,parseFloat(getComputedStyle(row).fontSize)*(1-(width-available)/text))
+  })
+  sizes.forEach((size,i)=>{if(size)rows[i].style.setProperty('--tag-size',size+'px')})
+  // Condense only the longest combinations instead of shrinking below 9px.
+  const scales=rows.map(row=>(row.clientWidth-1)/row.scrollWidth)
+  scales.forEach((scale,i)=>{if(scale>0&&scale<1&&rows[i].scrollWidth>rows[i].clientWidth)rows[i].style.setProperty('--tag-scale',scale)})
+ }
+ const tagObserver=new ResizeObserver(entries=>fitTags(entries.map(e=>e.target)))
+ function watchTags(){
+  tagObserver.disconnect()
+  const rows=[...app.querySelectorAll('#results .place-tile .place-tags')]
+  rows.forEach(row=>tagObserver.observe(row))
+  if(rows.length)document.fonts.ready.then(()=>{if(rows[0].isConnected)fitTags(rows)})
+ }
  function exploreCard(x){
   if(page==='places'){
    const offer=pricedOffer(x),percent=offer?offer.discount:discount(x)||(examplePrice(x)?25:0),badge=percent?'<span class="cut">'+icon('tag')+'<span class="place-discount">−'+percent+'%</span></span>':''
-   const mood=moodRules.filter(rule=>venueMood(x,rule)).map(rule=>rule.name).join(' · ')
-   return '<div class="live-tile place-tile"><a href="#'+path(x)+'" class="card" aria-label="'+name(x)+'"><div class="scene">'+image(x)+badge+'</div><article><div class="place-info"><b>'+name(x)+'</b><small class="place-city">'+icon('map-pin')+safe(x.city)+'</small></div><div class="place-tags"><span class="place-category" title="'+safe(x.main_category||x.category)+'"><span>'+safe(x.main_category||x.category)+'</span></span>'+(mood?'<span class="place-mood" title="'+safe(mood)+'"><span>'+safe(mood)+'</span></span>':'')+'</div></article></a>'+favorite(x)+'<div class="place-footer">'+placePricing(x,offer)+addStop(x)+'</div></div>'
+   const priceLabel=examplePrice(x)?tr('მაგალითი ორისთვის','Example for two','Пример на двоих'):tr('ფასი ორისთვის','Price for two','Цена на двоих')
+   return '<div class="live-tile place-tile"><a href="#'+path(x)+'" class="card" aria-label="'+name(x)+'"><div class="scene">'+image(x)+badge+'</div><article><div class="place-info"><b>'+name(x)+'</b><small class="place-city">'+icon('map-pin')+safe(x.city)+'</small></div>'+placeTags(x)+'<div class="place-basis">'+icon('users-round')+priceLabel+'</div></article></a>'+favorite(x)+'<div class="place-footer">'+placePricing(x,offer)+addStop(x)+'</div></div>'
   }
   return '<div class="live-tile">'+link(path(x),'<div class="scene">'+image(x)+promo(x)+'<span>'+icon(x.stops?'clock':'map-pin')+caption(x)+'</span></div><article><b>'+name(x)+'</b><small>'+(amount(x)||safe(x.city)||stopCount(x.stops?.length||0))+'</small></article>','card')+favorite(x)+(x.stops?'':addStop(x))+'</div>'
  }
@@ -249,8 +291,7 @@ function createLive(){
   }
   if(page==='deals')return xs.flatMap(v=>v.offers.map(o=>offer(v,o))).join('')
   if(layout()==='list')return sortNote+xs.map(x=>'<div class="place-row">'+rowCard(x)+(x.stops?'':addStop(x))+'</div>').join('')
-  const previewNote=page==='places'&&xs.some(examplePrice)?'<p class="sort-help price-preview-note">'+tr('ადგილებზე, რომელთა ფასიც უცნობია, ნაჩვენებია ვიზუალური მაგალითი და არა რეალური შეთავაზება.','Places without prices show examples for preview, not real offers.','Для мест без цены показаны примеры для предпросмотра, а не реальные предложения.')+'</p>':''
-  return sortNote+previewNote+'<div class="between section"><b>შედეგები</b><small>'+xs.length+' შედეგი</small></div>'+cards(xs)
+  return sortNote+'<div class="between section"><b>შედეგები</b><small>'+xs.length+' შედეგი</small></div>'+cards(xs)
  }
  const upcoming=()=>[...db.dates,...couples.dates.map(d=>d.plan)].filter(e=>!e.done&&e.when>=stamp().slice(0,16)).sort((a,b)=>a.when.localeCompare(b.when))
  function nextDates(count){
@@ -350,7 +391,7 @@ function createLive(){
  const buildDay=()=>btn(icon('plus')+tr('შექმენი პაემანი','Build a date','Создать свидание'),'liveWamo.custom()','primary')
  function browse(){
   const t={deals:'წამოს შეთავაზებები',places:'ადგილები',search:'ძებნა',feed:tr('პაემნის იდეები','Date ideas','Идеи свиданий'),map:'რუკა'}[page]
-  return (page==='places'?headline(tr('შენი მარშრუტი','Your route','Ваш маршрут'),tr('ადგილები','Places','Места'),tr('დაამატე ადგილები და ააწყვე შენი დღე.','Pick stops to build your day.','Добавляй места в план дня.'),round('map','map','რუკა')):page==='search'?headline('აღმოაჩინე',t):page==='map'||page==='deals'?'':title(t))+`<div class="search">${icon('search')}<input type="search" aria-label="ძებნა" placeholder="მოძებნე ადგილი, იდეა, მისამართი…" value="${safe(filters.q)}" oninput="liveWamo.search(this.value)"></div>`+
+  return (page==='places'?headline(tr('შენი მარშრუტი','Your route','Ваш маршрут'),tr('ადგილები','Places','Места'),tr('შექმენი შენი იდეალური პაემანი.','Create your perfect date.','Создай идеальное свидание.'),round('map','map','რუკა')):page==='search'?headline('აღმოაჩინე',t):page==='map'||page==='deals'?'':title(t))+`<div class="search">${icon('search')}<input type="search" aria-label="ძებნა" placeholder="მოძებნე ადგილი, იდეა, მისამართი…" value="${safe(filters.q)}" oninput="liveWamo.search(this.value)"></div>`+
   (page==='places'?'':`<div class="scroll">${cats().map((c,i)=>btn(safe(c||'ყველა'),`liveWamo.category(${i})`,(filters.cat||'')===c?'selected':'')).join('')}</div>`)+
   (['search','places','feed'].includes(page)?'<details class="fold" '+(filters.expanded?'open':'')+' ontoggle="if(this.isConnected)filters.expanded=this.open"><summary>'+icon('sliders-horizontal')+(page==='places'?'<span class="filter-title"><b>'+tr('ფილტრები და ხედი','Filters and view','Фильтры и вид')+'</b><small>'+tr('მოარგე ძიება შენს სურვილს','Make it your kind of day','Настройте поиск под себя')+'</small></span>':tr('ფილტრები და ხედი','Filters and view','Фильтры и вид'))+'</summary>'+refine()+'</details>':refine())+(page==='feed'?dateFilters():page==='search'?'<details><summary>ბიუჯეტი და დრო</summary>'+dateFilters()+'</details>':'')+
   (page==='feed'&&!ideas.length?(venues.filter(x=>x.city===venues[0]?.city).length>1?sample(venues.filter(x=>x.city===venues[0]?.city).slice(0,2)):'')+box(tr('პირველი იდეები მალე გამოჩნდება.','Date ideas are coming soon.','Скоро здесь появятся идеи.')+entry('places','map-pin','ადგილები')):`<div id="results">${result()}</div>`)+
@@ -581,7 +622,7 @@ function paint(reset=true){
  const standalone=['onboarding','intro','setup'].includes(page)
  const body=failed?box(btn(tr('სცადე ხელახლა','Retry','Повторить'),'liveWamo.sync()')):loading?box(tr('იტვირთება…','Loading…','Загрузка…')):screens[page]()
  app.innerHTML=standalone?body:'<main data-page="'+page+'">'+top()+body+'</main>'+navigation()+tray()
- enhance();icons()
+ enhance();icons();watchTags()
  const hue=Number(localStorage.getItem('wamoHue'))
  for(const img of document.querySelectorAll('header .brand img'))img.style.filter='hue-rotate('+hue+'deg)'
  if($('#saved-folders'))folders()
@@ -707,7 +748,7 @@ limit(k,v){filters[k]=v;this.search(filters.q||'')},clear(){const expanded=page=
  document.addEventListener('visibilitychange',()=>{if(!$('.welcome-card')&&page!=='home'&&!document.hidden&&!sheet.open&&!$('form'))sync()})
  window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
 },like(key){const i=db.saved.indexOf(key);if(i<0)db.saved.push(key);else db.saved.splice(i,1);save();if($('#match .save')){$('#match .save').classList.toggle('liked',i<0);return}paint(false)},category(i){filters.cat=cats()[i];paint(false)},
-search(q){filters.q=q;if(!$('#results'))return;$('#results').innerHTML=result();enhance();icons()
+search(q){filters.q=q;if(!$('#results'))return;$('#results').innerHTML=result();enhance();icons();watchTags()
  if(page==='search'){clearTimeout(searchTimer);const old=$('#story-preview'),target=old.cloneNode(false);old.replaceWith(target);searchTimer=setTimeout(()=>{if(target.isConnected)stories.preview(target,q)},350)}},
 schedule(form,i){
  const data=new FormData(form),row={key:data.get('place'),when:data.get('when'),note:data.get('note')}
