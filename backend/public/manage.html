@@ -30,13 +30,16 @@
 <fieldset class="mood-picker"><legend>Moods</legend>
 <p>Some categories match automatically. Select additional moods that describe this place.</p>
 <div id="moodOptions"></div></fieldset>
+<fieldset class="mood-picker"><legend>Map location (required)</legend>
+<p>Enter the venue entrance in decimal degrees. Published venues appear on OpenStreetMap in Wamo.</p>
+<label>Latitude<input required name="latitude" type="number" min="-90" max="90" step="any" placeholder="41.7151"></label>
+<label>Longitude<input required name="longitude" type="number" min="-180" max="180" step="any" placeholder="44.8271"></label>
+</fieldset>
 <details><summary>Sorting data (optional)</summary>
-<p>Enter verified public values only; leave unknown values blank. Use comparable save counts and ratings from the same source across places. Prices are estimates in GEL for two people. Enter both coordinates together.</p>
+<p>Enter verified public values only; leave unknown values blank. Use comparable save counts and ratings from the same source across places. Prices are estimates in GEL for two people.</p>
 <label>Number of saves<input name="popularity_count" type="number" min="0" max="2147483647" step="1"></label>
 <label>Rating out of 5<input name="rating" type="number" min="0" max="5" step="any"></label>
 <label>Estimated price for two (GEL)<input name="price_for_two" type="number" min="0" max="1000000000" step="any"></label>
-<label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any"></label>
-<label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any"></label>
 </details>
 <label>Official public source<input name="source" type="url" required placeholder="https://" maxlength="800"></label>
 <label>Outreach (private)<select name="outreach"><option value="uncontacted">Not contacted</option><option value="contacted">Contacted</option><option value="declined">Declined partnership</option><option value="partner">Confirmed partner</option><option value="removed">Removal requested</option></select></label>

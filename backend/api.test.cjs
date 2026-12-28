@@ -30,6 +30,8 @@ test('Directory privacy, lifecycle, offer validity and isolation',async()=>{
    assert.equal((await req('POST',root,{...venue,sort_metrics:invalid})).statusCode,400)
   const {main_category,subcategory,mood_tags,sort_metrics:unusedMetrics,...legacy}=venue
   assert.equal((await req('POST',root,{...legacy,subcategory})).statusCode,400)
+  assert.equal((await req('POST',root,{...venue,sort_metrics:undefined})).statusCode,400)
+  assert.equal((await req('POST',root,{...venue,sort_metrics:{...sort_metrics,latitude:null,longitude:null}})).statusCode,400)
   const {id}=(await req('POST',root,venue)).json()
   assert.ok(id)
   const publicPath='/api/venues/'+id,edit=root+'/'+id
@@ -51,8 +53,10 @@ test('Directory privacy, lifecycle, offer validity and isolation',async()=>{
   for(const [key,value] of Object.entries(sort_metrics))assert.equal((await read())[key],value)
   await db.query('UPDATE wamo.venues SET created_at=NULL WHERE id=$1',[id])
   const cleared=Object.fromEntries(Object.keys(sort_metrics).map(key=>[key,null]))
+  assert.equal((await req('PUT',edit,{...venue,sort_metrics:cleared})).statusCode,400)
+  cleared.latitude=41.71;cleared.longitude=44.81
   assert.equal((await req('PUT',edit,{...venue,sort_metrics:cleared})).statusCode,200)
-  for(const key of Object.keys(cleared))assert.equal((await read())[key],null)
+  for(const key of Object.keys(cleared))assert.equal((await read())[key],cleared[key])
   assert.equal((await read()).created_at,null)
   assert.equal((await req('PUT',edit,{...venue,mood_tags:[]})).statusCode,200)
   assert.deepEqual((await read()).mood_tags,[])

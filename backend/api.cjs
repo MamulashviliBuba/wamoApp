@@ -109,6 +109,7 @@ function build(db,key,cloud=false,authRequest){
    if(!valid(metrics.popularity_count,0,2147483647)||(metrics.popularity_count!==null&&!Number.isInteger(metrics.popularity_count))||
     !valid(metrics.rating,0,5)||!valid(metrics.price_for_two,0,1000000000)||!valid(metrics.latitude,-90,90)||!valid(metrics.longitude,-180,180)||
     ((metrics.latitude===null)!==(metrics.longitude===null)))fail(400,'Check sorting values and provide both coordinates together')
+   if((!req.params.id||hasMetrics)&&metrics.latitude===null)fail(400,'Latitude and longitude are required to place the venue on the map')
    const metricValues=metricNames.map(k=>metrics[k])
    const photo=require('./photos.cjs').picture(b,fail)
    const args=[field(b.name,150),field(b.city,100),field(b.address,300),field(b.category,90),source,status!=='removed'&&b.published===true,status,status==='partner'?field(b.agreement,300):'']
