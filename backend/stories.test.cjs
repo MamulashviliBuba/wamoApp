@@ -43,9 +43,35 @@ test('Story visibility, pair separation, photos, reactions, moderation and sugge
     await call(who,path+'/react',{like:true});await call(who,path+'/react',{like:true})
    }
    const p=(await call(a,path)).json()
+   const reply=p.replies.at(-1),reaction='replies/'+reply.id+'/react'
+   if(audience!=='public')assert.equal((await call(stranger,reaction,{like:true})).statusCode,404)
+   for(let i=0;i<2;i++)assert.deepEqual((await call(a,reaction,{like:true})).json(),{likes:1,liked:true})
+   const summary=(await call(a,'stories?view=archive')).json().find(x=>x.id===p.id)
+   const preview=summary.top_reply
+   assert.equal(summary.preview_replies[0].id,reply.id)
+   assert.equal(summary.preview_replies[0].likes,1)
+   assert.equal(summary.preview_replies[0].photo,false)
+   assert.equal((await call(stranger,'replies/'+reply.id+'/avatar')).statusCode,404)
+   assert.deepEqual(preview,{id:reply.id,body:reply.body,likes:1})
+   assert.deepEqual((await call(a,reaction,{like:false})).json(),{likes:0,liked:false})
    assert.equal(p.likes,p.comments)
    assert.equal(p.likes,{public:3,pair:2,private:1}[audience])
    assert.equal((await call(stranger,path,{},'DELETE')).statusCode,404)
+   const deleted=await call(a,path+'/trash',{})
+   assert.equal(deleted.statusCode,200,deleted.body)
+   assert(Math.abs(Date.parse(deleted.json().expires_at)-Date.now()-30*86400000)<60000)
+   assert.equal((await call(a,path)).statusCode,404)
+   assert.equal((await call(b,path+'/photo')).statusCode,404)
+   assert.equal((await call(a,path+'/photo')).statusCode,200)
+   assert.equal((await call(b,path+'/restore',{})).statusCode,404)
+   assert.equal((await call(b,path+'/permanent',{},'DELETE')).statusCode,404)
+   const archive='stories?view=archive&q=Sample'
+   assert.equal((await call(a,archive)).json()[0].id,p.id)
+   assert.equal((await call(b,archive)).json().some(x=>x.id===p.id),false)
+   assert.equal((await call(b,'stories')).json().some(x=>x.id===p.id),false)
+   assert.equal((await call(a,path+'/restore',{})).statusCode,200)
+   assert.equal((await call(a,path)).json().audience,audience)
+   assert.equal((await call(a,path+'/permanent',{},'DELETE')).statusCode,404)
    if(audience==='pair'){
     await db.query('DELETE FROM wamo.members WHERE pair=$1',[pair])
     assert.equal((await call(b,path+'/photo')).statusCode,404)
@@ -54,6 +80,45 @@ test('Story visibility, pair separation, photos, reactions, moderation and sugge
    await call(a,'admin/review',{kind:'stories',id:p.id},'POST',true)
    assert.equal((await call(a,path)).statusCode,audience==='public'?404:200)
   }
+  await db.query("INSERT INTO wamo.profiles(owner,data,is_public,avatar) VALUES($1,$2,true,$3)",[b,{name:'Test'},Buffer.from(photo,'base64')])
+  const followTopic=randomUUID()
+  const publish=async(owner,audience='public')=>(await call(owner,'stories',{body:followTopic,audience})).json().id
+  const first=await publish(a),second=await publish(a)
+  await publish(a,'private')
+  await publish(b)
+  await publish(stranger)
+  const following=async()=> (await call(b,'stories?view=following&q='+followTopic)).json().map(p=>p.id).sort()
+  assert.deepEqual(await following(),[])
+  await call(b,'stories/'+first+'/follow',{active:true})
+  assert.deepEqual(await following(),[first,second].sort())
+  await call(b,'stories/'+second+'/follow',{active:false})
+  assert.deepEqual(await following(),[])
+  const erase='stories/'+first
+  assert.equal((await call(a,erase,{},'DELETE')).statusCode,200)
+  assert.equal((await call(a,erase+'/permanent',{},'DELETE')).statusCode,200)
+  assert.equal((await call(a,erase+'/restore',{})).statusCode,404)
+  await call(a,'stories/'+second+'/trash',{})
+  await db.query('UPDATE wamo.stories SET expires_at=statement_timestamp() WHERE id=$1',[second])
+  assert.equal((await call(a,'stories/'+second+'/restore',{})).statusCode,404)
+  assert.equal((await call(a,'stories?view=archive&q='+followTopic)).json().some(x=>x.id===second),false)
+  await require('./stories.cjs').purgeExpired(db)
+  assert.equal((await db.query('SELECT id FROM wamo.stories WHERE id=ANY($1)',[[first,second]])).rowCount,0)
+  const topic=randomUUID()
+  const storyIds=[]
+  for(let i=0;i<3;i++){
+   const {rows}=await db.query("INSERT INTO wamo.stories(owner,body,audience,created) VALUES($1,$2,'public',now()-$3*interval '1 minute') RETURNING id",[a,topic,i])
+   storyIds.push(rows[0].id)
+  }
+  await call(b,'stories/'+storyIds[0]+'/reply',{body:'One'})
+  await call(b,'stories/'+storyIds[0]+'/reply',{body:'Two'})
+  for(const key of storyIds.slice(1))await call(b,'stories/'+key+'/react',{like:true})
+  const popular=(await call(b,'stories?view=popular&q='+topic)).json()
+  assert.equal(popular.at(-1).preview_replies[0].photo,true)
+  const avatarPath='replies/'+popular.at(-1).preview_replies[0].id+'/avatar'
+  assert.equal((await call(stranger,avatarPath)).statusCode,200)
+  await db.query('UPDATE wamo.profiles SET is_public=false WHERE owner=$1',[b])
+  assert.equal((await call(stranger,avatarPath)).statusCode,404)
+  assert.deepEqual(popular.map(p=>p.id),[storyIds[1],storyIds[2],storyIds[0]])
   const venueIds=[]
   for(const label of ['A','B']){
    const v=(await db.query("INSERT INTO wamo.venues(name,city,address,category,source,published) VALUES($1,'Test','Test','Cafe','https://example.org',true) RETURNING id",[randomUUID()])).rows[0]

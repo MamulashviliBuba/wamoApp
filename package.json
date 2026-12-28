@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node test.cjs",
     "start": "node backend/start.cjs",
+    "dev": "node --watch-path=backend --watch-preserve-output backend/start.cjs",
     "db:stop": "node backend/local.cjs stop",
     "test:backend": "node --test backend/api.test.cjs",
     "db:setup": "node backend/local.cjs setup",

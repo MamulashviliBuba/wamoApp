@@ -198,7 +198,8 @@ function createLive(){
  }
 
  function top(){
-  const sub={'business-panel':['ბიზნესის პანელი','განაცხადები და მათი სტატუსი'],couple:['წყვილის ანგარიში','საერთო გეგმები და მოგონებები'],random:['🎲 შემირჩიე პაემანი','მითხარი პრეფერენციები — მე შევარჩევ'],'ai-planner':['✨ პაემნის დამგეგმავი','მომიყევი რა გინდა — შევადგინოთ გეგმა'],games:['თამაშები','ითამაშე ინტერნეტის გარეშეც'],assistant:['ასისტენტი','აღმოაჩინე ახალი იდეები'],notifications:['შეტყობინებები','შენი სიახლეები ერთ სივრცეში'],archive:['არქივი','შენი შენახული მოგონებები'],suggest:['ბიზნესის დამატება','უფასო განაცხადი'],subscription:['ჩემი გამოწერა','სტატუსი, გეგმები და გადახდები']}
+  if(page==='post')return '<header class="detail-heading">'+backBtn()+'<h1>'+tr('პოსტი','Post','Пост')+'</h1></header>'
+  const sub={'business-panel':['ბიზნესის პანელი','განაცხადები და მათი სტატუსი'],couple:['წყვილის ანგარიში','საერთო გეგმები და მოგონებები'],random:['🎲 შემირჩიე პაემანი','მითხარი პრეფერენციები — მე შევარჩევ'],'ai-planner':['✨ პაემნის დამგეგმავი','მომიყევი რა გინდა — შევადგინოთ გეგმა'],games:['თამაშები','ითამაშე ინტერნეტის გარეშეც'],assistant:['ასისტენტი','აღმოაჩინე ახალი იდეები'],notifications:['შეტყობინებები','შენი სიახლეები ერთ სივრცეში'],archive:['ჩემი არქივი'],suggest:['ბიზნესის დამატება','უფასო განაცხადი'],subscription:['ჩემი გამოწერა','სტატუსი, გეგმები და გადახდები']}
   if(page==='map')return '<div class="tiny-head nearby-head"><button class="circle map-back" aria-label="'+tr('უკან','Back','Назад')+'" onclick="liveWamo.mapBack(this)">'+icon('arrow-left')+'</button><h1>'+tr('რუკა','Map','Карта')+'</h1></div>'
   if(page==='nearby')return '<div class="tiny-head nearby-head">'+backBtn()+'<h1>'+nearTitle()+'</h1></div>'
   if(sub[page])return smallHead(...sub[page])
