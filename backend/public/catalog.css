@@ -16,3 +16,10 @@
 #routePreview{max-height:170px;overflow:auto;color:#ffbfd2;line-height:1.9}
 .preview{max-height:calc(100vh - 30px);overflow:auto}.preview p{max-height:90px;overflow:auto}
 @media(max-width:719px){.preview{max-height:none}}
+.mood-picker{margin:18px 0;padding:14px;border:1px solid #ffffff24;border-radius:16px}
+.mood-picker legend{padding:0 6px;font-weight:bold}
+.mood-picker p{font-size:13px}
+.mood-option{display:flex;align-items:flex-start;gap:10px;padding:8px 0}
+.mood-option input[type=checkbox]{flex:none;width:18px;height:18px;margin:4px 0 0}
+.mood-option span,.mood-option small{display:block}
+.mood-option b{color:#fcf8fa}

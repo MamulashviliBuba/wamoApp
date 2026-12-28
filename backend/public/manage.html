@@ -23,7 +23,21 @@
 <label>სამუშაო საათები<input name="hours" maxlength="300"></label>
 <label>საჯარო ტელეფონის ნომერი<input name="phone" type="tel" maxlength="40"></label>
 <label>Address<input name="address" required maxlength="300"></label>
-<label>Category<input name="category" required maxlength="90"></label>
+<input type="hidden" name="category">
+<label>Main category<select name="main_category" required></select></label>
+<label>Subcategory<select name="subcategory"></select></label>
+<small id="legacyCategory"></small>
+<fieldset class="mood-picker"><legend>Moods</legend>
+<p>Some categories match automatically. Select additional moods that describe this place.</p>
+<div id="moodOptions"></div></fieldset>
+<details><summary>Sorting data (optional)</summary>
+<p>Enter verified public values only; leave unknown values blank. Use comparable save counts and ratings from the same source across places. Prices are estimates in GEL for two people. Enter both coordinates together.</p>
+<label>Number of saves<input name="popularity_count" type="number" min="0" max="2147483647" step="1"></label>
+<label>Rating out of 5<input name="rating" type="number" min="0" max="5" step="any"></label>
+<label>Estimated price for two (GEL)<input name="price_for_two" type="number" min="0" max="1000000000" step="any"></label>
+<label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any"></label>
+<label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any"></label>
+</details>
 <label>Official public source<input name="source" type="url" required placeholder="https://" maxlength="800"></label>
 <label>Outreach (private)<select name="outreach"><option value="uncontacted">Not contacted</option><option value="contacted">Contacted</option><option value="declined">Declined partnership</option><option value="partner">Confirmed partner</option><option value="removed">Removal requested</option></select></label>
 <label>Private agreement reference, required for partners<input name="agreement" maxlength="300"></label>
@@ -34,6 +48,9 @@
 <form hidden id="offer"><h2 id="offerTitle">Authorized offer</h2>
 <label>Title<input name="title" required maxlength="180"></label><label>Discount %<input type="number" name="discount" min="1" max="100" required></label>
 <label>Public terms<textarea name="terms" required maxlength="1200"></textarea></label>
+<p>Optional: enter both partner-approved prices for two in GEL. The discounted price must match the stated percentage.</p>
+<label>Original price for two (GEL)<input type="number" name="original_price_for_two" min="0.01" max="1000000000" step="0.01"></label>
+<label>Discounted price for two (GEL)<input type="number" name="sale_price_for_two" min="0" max="1000000000" step="0.01"></label>
 <label>Starts in Tbilisi<input type="date" name="starts_on" required></label><label>Last valid day<input type="date" name="ends_on" required></label>
 <label>Private approval reference<input name="approval" required maxlength="300"></label><label><input type="checkbox" required> The partner authorized these exact terms</label>
 <button class="accent">Save offer</button></form>

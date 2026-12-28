@@ -18,7 +18,7 @@ async function refresh(){
    const card=add($('results'),'article','')
    add(card,'span',v.partner?'წამოს პარტნიორი':'დამოუკიდებელი ჩანაწერი','tag')
    add(card,'h2',v.name)
-   add(card,'small',v.category)
+   add(card,'small',v.main_category||v.category)
    add(card,'p',v.city+' · '+v.address)
    for(const o of v.offers){
     add(card,'strong','−'+o.discount+'% · '+o.title)

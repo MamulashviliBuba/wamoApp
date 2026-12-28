@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-let places=[],pendingDate=null
+let places=[],categories=[],moods=[],pendingDate=null
 let key='',current=''
 function error(e){$('message').textContent=e.message;$('message').scrollIntoView({block:'center'})}
 async function call(path,method='GET',body){
@@ -44,7 +44,7 @@ function preview(form,row){
   const src=cover||'/assets/'+stock+'.jpg'
   if(img.getAttribute('src')!==src)img.src=src
   find('b').textContent=idea?f.title.value||'Date idea':f.name.value||'Venue name'
-  find('.tile small').textContent=idea?form.duration:[f.city.value||'City',f.category.value||'Category'].join(' · ')
+  find('.tile small').textContent=idea?form.duration:[f.city.value||'City',f.main_category.value||f.category.value||'Category'].join(' · ')
   find('p').textContent=idea?f.description.value:f.address.value
  }
  form.oninput=draw
@@ -85,6 +85,22 @@ function preview(form,row){
  }
  draw()
 }
+function subcategories(selected=''){
+ const f=$('venue').elements,group=categories.find(c=>c.name===f.main_category.value)
+ f.subcategory.replaceChildren(new Option('Not specified',''),...(group?.subcategories||[]).map(name=>new Option(name,name)))
+ f.subcategory.value=selected
+}
+function moodFields(selected=[]){
+ const root=$('moodOptions')
+ root.replaceChildren()
+ for(const mood of moods){
+  const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span')
+  label.className='mood-option';input.type='checkbox';input.name='mood_tags';input.value=mood.name;input.checked=selected.includes(mood.name)
+  add(text,'b',mood.name);add(text,'small',mood.activities.join(', '))
+  label.append(input,text);root.append(label)
+ }
+}
+$('venue').elements.main_category.onchange=()=>subcategories()
 function edit(v={},offer=false){
  if(v.id)pendingDate=null
  $('returnDate').hidden=!pendingDate
@@ -95,7 +111,12 @@ function edit(v={},offer=false){
  form.reset()
  if(offer)$('offerTitle').textContent=v.name
  else{
-  for(const n of ['name','address','category','city','source','agreement','outreach','phone','hours'])form.elements[n].value=v[n]??(n==='outreach'?'uncontacted':'')
+  for(const n of ['name','address','category','city','source','agreement','outreach','phone','hours','popularity_count','rating','price_for_two','latitude','longitude'])form.elements[n].value=v[n]??(n==='outreach'?'uncontacted':'')
+  form.elements.main_category.replaceChildren(new Option('Choose a main category',''),...categories.map(c=>new Option(c.name,c.name)))
+  form.elements.main_category.value=v.main_category||''
+  subcategories(v.subcategory||'')
+  moodFields(v.mood_tags||[])
+  $('legacyCategory').textContent=v.category&&!v.main_category?'Previous category: '+v.category+'. Choose a main category to classify this place.':''
   form.elements.published.checked=!!v.published
   form.elements.rechecked.required=!current
   preview(form,v)
@@ -155,7 +176,9 @@ function editIdea(i={}){
 $('addIdea').onclick=()=>editIdea()
 async function load(){
  pendingDate=null
- const [rows,ideas]=await Promise.all([call('venues'),call('ideas')])
+ const get=async(path,label)=>{const r=await fetch(path);if(!r.ok)throw Error(label+' could not be loaded');return r.json()}
+ const [rows,ideas,taxonomy,moodList]=await Promise.all([call('venues'),call('ideas'),get('/api/categories','Categories'),get('/api/moods','Moods')])
+ categories=taxonomy;moods=moodList
  $('idea').hidden=true
  const f=$('idea').elements
  places=rows.filter(v=>!v.archived)
@@ -202,6 +225,11 @@ for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
   if(id==='auth'){key=body.key.trim();form.reset()}
   if(id==='venue'){
    body.published=!!body.published;body.rechecked=!!body.rechecked
+   body.category=body.category||body.main_category
+   body.mood_tags=new FormData(form).getAll('mood_tags')
+   const metricNames=['popularity_count','rating','price_for_two','latitude','longitude']
+   body.sort_metrics=Object.fromEntries(metricNames.map(k=>[k,body[k]===''?null:Number(body[k])]))
+   for(const k of metricNames)delete body[k]
    const saved=await call('venues'+(current?'/'+current:''),current?'PUT':'POST',body)
    if(pendingDate){
     resumeDate({id:saved.id,name:body.name,address:body.address,city:body.city,category:body.category})
@@ -214,7 +242,11 @@ for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
    body.published=!!body.published
    await call('ideas'+(current?'/'+current:''),current?'PUT':'POST',body)
   }
-  if(id==='offer'){body.discount=Number(body.discount);await call('venues/'+current+'/offers','POST',body)}
+  if(id==='offer'){
+   body.discount=Number(body.discount)
+   for(const k of ['original_price_for_two','sale_price_for_two'])body[k]=body[k]===''?null:Number(body[k])
+   await call('venues/'+current+'/offers','POST',body)
+  }
   await load();window.scrollTo(0,0)
  }catch(err){error(err)}finally{button.disabled=false}
 }

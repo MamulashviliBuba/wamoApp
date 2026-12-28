@@ -107,6 +107,7 @@ main.setup-card h1{font-size:clamp(24px,6vw,31px);line-height:1.25;margin:0 0 20
 #firstProfile [hidden],#firstProfile [role=alert]:empty{display:none}
 #firstProfile .remove-photo,main.setup-card>button{border:none;background:none;color:var(--sub);box-shadow:none;margin:0 auto;padding:4px 12px;min-height:40px;font-size:14px}
 #firstProfile>label{display:block;font-weight:600;font-size:14px;margin:0 0 15px}
+#firstProfile .required-mark{color:var(--rose)}
 #firstProfile small{font-size:12px;font-weight:400;color:var(--sub)}
 .setup-field{display:block;position:relative;margin-top:6px}
 .setup-field>svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--rose);width:19px;height:19px;pointer-events:none}

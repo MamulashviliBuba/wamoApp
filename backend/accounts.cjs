@@ -152,13 +152,16 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
   const {version,name,saved,dates}=req.body
   if(typeof name!=='string'||name.length>150||!Array.isArray(saved)||!saved.every(x=>typeof x==='string')||
     !Array.isArray(dates)||!dates.every(x=>typeof x?.when==='string'&&(!x.stops||Array.isArray(x.stops)&&x.stops.every(s=>s&&Number.isInteger(s.minutes)&&Number.isInteger(s.travel)&&(s.budget===null||Number.isInteger(s.budget)))))||!Number.isInteger(version))fail(400,'Invalid profile')
-  const {dob,photo}=req.body
+  const {dob,gender,photo}=req.body
+  if((version===0||gender!==undefined)&&!['male','female'].includes(gender))fail(400,'Choose a valid gender')
   const date=new Date(dob+'T00:00:00Z'),now=new Date()
   if(typeof dob!=='string'||!/^\d{4}-\d\d-\d\d$/.test(dob)||!Number.isFinite(+date)||date.toISOString().slice(0,10)!==dob||date>now||now.getUTCFullYear()-date.getUTCFullYear()>120)fail(400,'Enter a valid date of birth')
   if(!name.trim())fail(400,'Enter your name')
-  const args=[u.id,{name:name.trim(),saved,dates},dob,require('./photos.cjs').picture({photo},fail)]
+  const data={name:name.trim(),saved,dates}
+  if(gender!==undefined)data.gender=gender
+  const args=[u.id,data,dob,require('./photos.cjs').picture({photo},fail)]
   const result=version===0?await db.query('INSERT INTO wamo.profiles(owner,data,dob,avatar) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING version,share_id,is_public,extract(year FROM age(current_date,dob))::int AS age',args):
-    await db.query('UPDATE wamo.profiles SET data=$2,dob=$3,age=NULL,avatar=CASE WHEN $5 THEN $4 ELSE avatar END,version=version+1,updated_at=now() WHERE owner=$1 AND version=$6 RETURNING version,share_id,is_public,extract(year FROM age(current_date,dob))::int AS age',[...args,photo!==undefined,version])
+    await db.query('UPDATE wamo.profiles SET data=data || $2::jsonb,dob=$3,age=NULL,avatar=CASE WHEN $5 THEN $4 ELSE avatar END,version=version+1,updated_at=now() WHERE owner=$1 AND version=$6 RETURNING version,share_id,is_public,extract(year FROM age(current_date,dob))::int AS age',[...args,photo!==undefined,version])
   return result.rows[0]||fail(409,'Reload to see newer changes')
  })
 }

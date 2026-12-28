@@ -16,7 +16,7 @@ const accounts=(()=>{
   if(session.user){
    await couples.init(session.user.id)
    guest={saved:db.saved,dates:db.dates}
-   dob=session.dob||'';visible=!!session.is_public;shareId=session.share_id;age=session.age;hasPhoto=session.photo
+   dob=session.dob||'';gender=session.data.gender||'';visible=!!session.is_public;shareId=session.share_id;age=session.age;hasPhoto=session.photo
    user=session.user;version=session.version
    Object.assign(db,{name:session.data.name,saved:session.data.saved,dates:session.data.dates})
   }
@@ -32,7 +32,7 @@ const accounts=(()=>{
    const guest=JSON.parse(localStorage.getItem('wamoLive1')||'{}')
    localStorage.setItem('wamoLive1',JSON.stringify({...guest,theme:db.theme,lang:db.lang}))
   }catch{}
-  const snapshot=structuredClone({owner:user.id,dob,name:db.name,saved:db.saved,dates:db.dates})
+  const snapshot=structuredClone({owner:user.id,dob,...(gender?{gender}:{}),name:db.name,saved:db.saved,dates:db.dates})
   pending++;refresh()
   queue=queue.then(async()=>{
    try{
@@ -87,7 +87,7 @@ const accounts=(()=>{
    finally{button.disabled=false}
   }
  }
- let dob="",visible=false,shareId="",age=null,hasPhoto=false,editing=false,unavailable=false
+ let dob="",gender="",visible=false,shareId="",age=null,hasPhoto=false,editing=false,unavailable=false
  function gate(){
   if(unavailable)return box(btn(tr('სცადე ხელახლა','Retry sign-in','Повторить вход'),'location.reload()','cta'))
   const L=labels()
@@ -111,10 +111,14 @@ const accounts=(()=>{
    <small class="photo-optional" ${hasPhoto?'hidden':''}>${tr('არასავალდებულო','Optional','По желанию')}</small>
    <button type="button" class="remove-photo" ${hasPhoto?'':'hidden'} onclick="accounts.clearPhoto(this.form)">${tr('ფოტოს წაშლა','Remove photo','Убрать фото')}</button>
   </div>
-  <label>${tr('სახელი','Display name','Имя')}
+  <label>${tr('სახელი','Display name','Имя')} <span class="required-mark" aria-hidden="true">*</span>
    <span class="setup-field">${icon('user')}<input name="nickname" autocomplete="nickname" maxlength="80" value="${safe(db.name)}" required placeholder="${tr('შენი სახელი','Your name','Ваше имя')}"></span>
   </label>
-  ${!dob||page==='settings'?`<label>${dobLabel()}<span class="setup-field">${icon('cake')}<input type="date" name="dob" autocomplete="bday" value="${safe(dob)}" required max="${today()}" aria-describedby="birthday-hint"></span><small id="birthday-hint">${icon('lock-keyhole')}${tr('დაბადების თარიღს მხოლოდ შენ ხედავ.','Only you can see your birthday.','Дату рождения видите только вы.')}</small></label>`:''}
+  ${!dob||page==='settings'?`<label>${dobLabel()} <span class="required-mark" aria-hidden="true">*</span><span class="setup-field">${icon('cake')}<input type="date" name="dob" autocomplete="bday" value="${safe(dob)}" required max="${today()}" aria-describedby="birthday-hint"></span><small id="birthday-hint">${icon('lock-keyhole')}${tr('დაბადების თარიღს მხოლოდ შენ ხედავ.','Only you can see your birthday.','Дату рождения видите только вы.')}</small></label>`:''}
+  <label>${tr('სქესი','Gender','Пол')} <span class="required-mark" aria-hidden="true">*</span><span class="setup-field">${icon('user-round')}<select name="gender" required>
+  <option value="" disabled ${gender?'':'selected'}>${tr('აირჩიე სქესი','Select gender','Выберите пол')}</option>
+  <option value="male" ${gender==='male'?'selected':''}>${tr('მამრობითი','Male','Мужской')}</option>
+  <option value="female" ${gender==='female'?'selected':''}>${tr('მდედრობითი','Female','Женский')}</option></select></span></label>
   ${dob||couples.linked?'':`<label>${tr('პარტნიორი','Partner','Партнёр')} <small>· ${tr('არასავალდებულო','Optional','По желанию')}</small><span class="setup-field">${icon('heart')}<select name="partner">
   <option value="">${tr('მოგვიანებით','Skip for now','Позже')}</option>
   <option value="invite">${tr('მოწვევა','Invite my partner','Пригласить партнёра')}</option>
@@ -164,9 +168,9 @@ const accounts=(()=>{
   try{
    await queue
    if(!name||name.length>80)throw Error('Enter a name up to 80 characters.')
-   const result=await request('',{owner:user.id,version,name,dob:f.dob?.value??dob,photo:form.imageData,saved:db.saved,dates:db.dates})
+   const result=await request('',{owner:user.id,version,name,dob:f.dob?.value??dob,gender:f.gender.value,photo:form.imageData,saved:db.saved,dates:db.dates})
    const first=!dob
-   dob=f.dob?.value??dob;age=result.age;visible=result.is_public;shareId=result.share_id;db.name=name;version=result.version;editing=false;failure=''
+   dob=f.dob?.value??dob;gender=f.gender.value;age=result.age;visible=result.is_public;shareId=result.share_id;db.name=name;version=result.version;editing=false;failure=''
    if(form.imageData!==undefined)hasPhoto=!!form.imageData
    if(partner)history.replaceState(null,'','/#profile')
    if(first)await liveWamo.sync()
