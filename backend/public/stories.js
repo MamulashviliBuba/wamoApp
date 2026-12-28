@@ -4,30 +4,50 @@ const stories=(()=>{
  const stamp=x=>new Date(x).toLocaleDateString('en-GB',{timeZone:'Asia/Tbilisi'})
  async function call(path,body,method=body?'POST':'GET'){
   const res=await fetch('/api/'+path,{method,headers:body?{'X-Wamo':'1','Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined})
-  if(!res.ok)throw Error()
+  if(!res.ok){
+   const error=new Error('Story request failed')
+   error.status=res.status
+   if(res.status===404)error.missingRoute=(await res.json().catch(()=>null))?.message?.startsWith('Route ')
+   throw error
+  }
   return res.json()
+ }
+ function filmCreator(){
+  const frames=['coffee','rooftop','mountains','concert','sea','dinner'].map(key=>'<img src="/assets/'+key+'.jpg" alt="">').join('')
+  return '<button type="button" class="film-creator" onclick="stories.compose()">'+
+   '<span class="film-gate" aria-hidden="true"><span class="film-track">'+frames+frames+'</span></span>'+
+   '<span class="film-create">'+icon('camera')+'<span>'+tr('შექმენი','Create','Создать')+'</span></span></button>'
+ }
+ const views=[['all','layers','ყველა'],['popular','flame','პოპულარული'],['new','clock','ახალი'],['nearby','map-pin','ჩემთან ახლოს'],['following','users','გამოწერილები'],['saved','bookmark','შენახული']]
+ function storySearch(){return '<div class="search">'+icon('search')+'<input type="search" placeholder="მოძებნე ამბავი" aria-label="მოძებნე ამბავი" maxlength="150" id="story-query"></div>'}
+ function feedFilters(){
+  const selected=views.find(v=>v[0]===filters.storyView)||views[0]
+  return `<details class="fold feed-filters"><summary>${icon('sliders-horizontal')}<span class="filter-title"><b>ფილტრები</b><small>${selected[2]}</small></span></summary>
+   <div class="filter-content" role="group" aria-label="ფილტრები">${storySearch()}${views.map(([key,symbol,label])=>`<button type="button" data-view="${key}" aria-pressed="${selected[0]===key}">${icon(symbol)}${label}</button>`).join('')}</div></details>`
  }
  function pageBody(){
   if(page==='suggest')return ''+
    '<form id="suggestion">'+box('<h2>'+icon('store')+' ადგილის ინფორმაცია</h2>'+input('name','ადგილის სახელი')+input('address','ქალაქი და მისამართი')+input('contact','ბიზნესის საკონტაქტო ინფორმაცია'))+box('<h2>ფოტო</h2><p>ატვირთე ადგილის ან ბიზნესის ფოტო.</p>'+upload())+'<button class="cta">გაგზავნა</button></form>'+'<h2>ჩემი განაცხადები</h2><div id="stories"></div>'
   const single=page==='post'
-  return (single?backBtn():(page==='archive'?'':'<div class="intro between"><div><small class="kicker">საზოგადოება</small><h1>ფიდი</h1><p>წყვილების ისტორიები და მოგონებები</p></div><button class="circle accent-btn" aria-label="მოგონების დამატება" onclick="stories.compose()">'+icon('plus')+'</button></div>')+
-   '<div class="scroll story-tabs">'+[['community','ფიდი'],['archive','ჩემი არქივი'],...(couples.linked?[['together','წყვილი']]:[]),['feed','იდეები']].map(([p,t])=>link(p,t,page===p?'selected':'')).join('')+'</div>'+
+  return (single?backBtn():(page==='archive'?'':'<div class="intro between"><div><small class="kicker">საზოგადოება</small><h1>ლენტა</h1><p>ისტორიები და მოგონებები</p></div>'+filmCreator()+'</div>')+
+   (page==='community'?'<div class="feed-divider"></div>':'<div class="scroll story-tabs">'+[['community','ლენტა'],['archive','ჩემი არქივი'],...(couples.linked?[['together','წყვილი']]:[]),['feed','იდეები']].map(([p,t])=>link(p,t,page===p?'selected':'')).join('')+'</div>')+
    (page==='archive'?btn(icon('camera')+' მოგონების დამატება','stories.compose()','primary'):'')+
-   '<div class="search">'+icon('search')+'<input type="search" placeholder="მოძებნე ამბავი" aria-label="მოძებნე ამბავი" maxlength="150" id="story-query"></div>')+
+   (page==='community'?feedFilters()+'<div class="feed-divider"></div>':storySearch()))+
    '<div id="stories" aria-live="polite">იტვირთება…</div>'
  }
  function remove(kind,key){
   return btn(icon('trash-2')+' წაშლა',"stories.remove('"+kind+"/"+key+"')")
  }
  function card(p,single=false){
-  const author=p.mine?'მე':p.audience==='pair'?'პარტნიორი':'წამოს წევრი'
+  const author=p.mine?'მე':p.audience==='pair'?'პარტნიორი':safe(p.author_name||'წამოს წევრი')
   const body=(p.photo?'<img class="story-photo" loading="lazy" src="/api/stories/'+p.id+'/photo" alt="მოგონება">':'')+
    '<p class="live-description">'+safe(p.body)+'</p>'
-  return box(`<div class="story-person"><span>${author[0]}</span><div><b>${author}</b><small>${stamp(p.created)} · ${labels[p.audience]}</small></div></div>
+  return box(`<div class="story-person"><span>${safe((p.mine?"მე":p.audience==="pair"?"პარტნიორი":p.author_name||"წამოს წევრი")[0])}</span><div><b>${author}</b><small>${stamp(p.created)} ${p.audience==='public'&&!p.mine?'':'· '+labels[p.audience]}</small></div>
+    ${!p.mine&&p.audience==='public'?`<button class="story-follow" aria-pressed="${!!p.following}" onclick="stories.toggle(this,'${p.id}','follow')">${p.following?'გამოწერილია':'გამოწერა'}</button>`:''}</div>
    ${single?body:link('post/'+p.id,body)}
+   ${p.venue_id?link("business/"+p.venue_id,icon("map-pin")+safe(p.venue_name),"story-venue"):""}
    <div class="story-actions"><button aria-label="მოწონება" aria-pressed="${p.liked}" class="${p.liked?'liked':''}" onclick="stories.react(this,'${p.id}')">${icon('heart')}<span>${p.likes}</span></button>
-   ${link('post/'+p.id,icon('message-circle')+' '+p.comments+' კომენტარი')}${p.mine?remove('stories',p.id):''}</div>`,'story-box')
+   ${link('post/'+p.id,icon('message-circle')+' '+p.comments+' კომენტარი')}${p.audience==='public'?`<button class="story-save" aria-label="${p.saved?'შენახულიდან ამოღება':'შენახვა'}" aria-pressed="${!!p.saved}" onclick="stories.toggle(this,'${p.id}','save')">${icon('bookmark')}</button>`:''}${p.mine?remove('stories',p.id):''}</div>`,'story-box')
  }
  function thread(p){
   return card(p,true)+box('<form id="reply-form"><textarea required maxlength="500" name="body" placeholder="დაწერე კომენტარი"></textarea><button class="cta">დამატება</button></form>')+
@@ -66,25 +86,52 @@ const stories=(()=>{
     root.innerHTML=thread(p)
     submit($('#reply-form'),async data=>{await call('stories/'+p.id+'/reply',data);mount()})
    }else{
-    const view=page==='archive'?'archive':page==='together'?'pair':'public'
+    const feed=page==='community'
     const search=$('#story-query')
-    let seq=0,timer
+    if(feed)search.value=filters.storyQuery||''
+    let seq=0,timer,nearIds
+    const panel=$('.feed-filters')
+    if(panel)panel.onclick=e=>{
+     const button=e.target.closest('button[data-view]')
+     if(!button)return
+     filters.storyView=button.dataset.view
+     for(const el of panel.querySelectorAll('[data-view]'))el.ariaPressed=String(el===button)
+     panel.querySelector('small').textContent=button.textContent
+     panel.open=false
+     panel.querySelector('summary').focus({preventScroll:true})
+     clearTimeout(timer);nearIds=null;load()
+    }
     async function load(offset=0){
      const n=++seq
      try{
-      const list=await call('stories?view='+view+'&offset='+offset+'&q='+encodeURIComponent(search.value))
+      const view=feed?(filters.storyView||'all'):page==='archive'?'archive':'pair'
+      if(view==='nearby'&&!nearIds){
+       root.textContent='მდებარეობის განსაზღვრა…'
+       try{
+        const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:12000,maximumAge:60000}))
+        if(n!==seq||!root.isConnected)return
+        nearIds=liveWamo.nearbyStoryVenues(pos.coords)
+       }catch{
+        if(n!==seq||!root.isConnected)return
+        root.innerHTML='<div class="nothing">ახლომდებარე ამბების სანახავად დაუშვი მდებარეობაზე წვდომა.<button>ხელახლა ცდა</button></div>'
+        root.querySelector('button').onclick=()=>load()
+        return
+       }
+      }
+      const url='stories'+(view==='nearby'?'/nearby':'')+'?view='+view+'&offset='+offset+'&q='+encodeURIComponent(search.value)
+      const list=await call(url,view==='nearby'?{venues:nearIds}:undefined)
       if(n!==seq||!root.isConnected)return
       if(!offset)root.innerHTML=''
       root.querySelector('.story-more')?.remove()
-      root.insertAdjacentHTML('beforeend',list.slice(0,12).map(p=>card(p)).join('')||(!offset?'<section class="nothing"><span>'+icon('archive')+'</span><b>'+(page==='archive'?'არქივი ცარიელია':'ამბები ჯერ არ არის')+'</b><p>დაამატე პირველი მოგონება</p></section>':''))
+      root.insertAdjacentHTML('beforeend',list.slice(0,12).map(p=>card(p)).join('')||(!offset?'<section class="nothing"><span>'+icon('archive')+'</span><b>'+(page==='archive'?'არქივი ცარიელია':view==='nearby'?'10 კმ-ის რადიუსში ამბები ვერ მოიძებნა':view==='saved'?'შენახული ამბები არ გაქვს':view==='following'?'გამოწერილი ავტორების ამბები ვერ მოიძებნა':'ამბები ვერ მოიძებნა')+'</b></section>':''))
       if(list.length>12){
        root.insertAdjacentHTML('beforeend','<button class="story-more">მეტის ნახვა</button>')
        root.querySelector('.story-more').onclick=()=>load(offset+12)
       }
       icons()
-     }catch{root.textContent='ამბები ვერ ჩაიტვირთა.'}
+     }catch{if(n===seq)root.textContent='ამბები ვერ ჩაიტვირთა.'}
     }
-    search.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>load(),300)}
+    search.oninput=()=>{if(feed)filters.storyQuery=search.value;seq++;clearTimeout(timer);timer=setTimeout(()=>load(),300)}
     await load()
    }
    icons()
@@ -94,6 +141,7 @@ const stories=(()=>{
   modal('ახალი მოგონება',`<form id="new-story">
    <textarea required maxlength="1500" name="body" placeholder="როგორ ჩაიარა პაემანმა?"></textarea>
    ${upload()}
+   <label>ადგილი (არასავალდებულო)<select name="venue_id"><option value="">ადგილის გარეშე</option>${liveWamo.storyVenues().map(v=>`<option value="${v.id}">${safe(v.name)}</option>`).join('')}</select></label>
    <label>ვის შეუძლია ნახვა?<select name="audience"><option value="private">მხოლოდ მე</option>${couples.linked?'<option value="pair">მე და ჩემი პარტნიორი</option>':''}<option value="public">ყველა წევრი</option></select></label>
    <button class="cta">შენახვა</button></form>`)
   const form=$('#new-story'),getPhoto=attach(form)
@@ -150,7 +198,23 @@ const stories=(()=>{
    }
   }catch{}
  }
- return {advice,call,mount,page:pageBody,compose,preview,async react(b,key){
+ return {advice,call,mount,page:pageBody,compose,preview,async toggle(b,key,kind){
+  b.disabled=true
+  try{
+   const active=b.getAttribute('aria-pressed')!=='true'
+   const result=await call('stories/'+key+'/'+kind,{active})
+   if(result.active!==active)throw Error('Unexpected response')
+   b.setAttribute('aria-pressed',String(active))
+   if(kind==='save'){
+    b.setAttribute('aria-label',active?'შენახულიდან ამოღება':'შენახვა')
+    toast(active?'ამბავი შენახულია':'ამბავი ამოღებულია შენახულებიდან')
+   }
+   if(kind==='follow')b.textContent=active?'გამოწერილია':'გამოწერა'
+   if(page==='community'&&(kind==='follow'||filters.storyView==='saved'))await mount()
+  }catch(e){
+   toast(e.missingRoute?'სერვერს განახლება სჭირდება':e.status===401?'გთხოვ, თავიდან შედი ანგარიშში':'სცადე ხელახლა')
+  }finally{b.disabled=false}
+ },async react(b,key){
   const like=b.ariaPressed!=='true'
   b.disabled=true
   try{await call('stories/'+key+'/react',{like});b.ariaPressed=String(like);b.classList.toggle('liked',like)

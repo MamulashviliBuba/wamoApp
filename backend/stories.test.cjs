@@ -21,6 +21,20 @@ test('Story visibility, pair separation, photos, reactions, moderation and sugge
    const made=await call(a,'stories',{audience,body:'Sample '+audience,photo})
    assert.equal(made.statusCode,200,made.body)
    const path='stories/'+made.json().id
+   for(const kind of ['save','follow']){
+    const response=await call(b,path+'/'+kind,{active:true})
+    assert.equal(response.statusCode,audience==='public'?200:404,response.body)
+   }
+   if(audience==='public'){
+    for(const view of ['all','popular','new','saved','following']){
+     const res=await call(b,'stories?view='+view+'&q=Sample')
+     assert.equal(res.statusCode,200,res.body)
+     assert(res.json().some(x=>x.id===made.json().id&&x.saved&&x.following&&!x.owner))
+    }
+    for(const view of ['saved','following'])assert.deepEqual((await call(stranger,'stories?view='+view)).json(),[])
+    for(const kind of ['save','follow'])await call(b,path+'/'+kind,{active:false})
+    for(const view of ['saved','following'])assert.deepEqual((await call(b,'stories?view='+view)).json(),[])
+   }
    for(const who of [a,b,stranger]){
     const allowed=who===a||audience==='public'||who===b&&audience==='pair'
     assert.equal((await call(who,path)).statusCode,allowed?200:404)
@@ -40,6 +54,17 @@ test('Story visibility, pair separation, photos, reactions, moderation and sugge
    await call(a,'admin/review',{kind:'stories',id:p.id},'POST',true)
    assert.equal((await call(a,path)).statusCode,audience==='public'?404:200)
   }
+  const venueIds=[]
+  for(const label of ['A','B']){
+   const v=(await db.query("INSERT INTO wamo.venues(name,city,address,category,source,published) VALUES($1,'Test','Test','Cafe','https://example.org',true) RETURNING id",[randomUUID()])).rows[0]
+   venueIds.push(v.id)
+   const tagged=await call(a,'stories',{body:label,audience:'public',venue_id:v.id})
+   assert.equal(tagged.statusCode,200,tagged.body)
+  }
+  const near=await call(b,'stories/nearby',{venues:venueIds})
+  assert.equal(near.statusCode,200,near.body)
+  assert.deepEqual(near.json().map(x=>x.venue_id),venueIds)
+  assert.deepEqual((await call(b,'stories/nearby',{venues:[]})).json(),[])
   const id=(await call(a,'suggestions',{name:'Test',address:'City',contact:'Contact'})).json().id
   assert(id)
   assert.deepEqual((await call(b,'suggestions')).json(),[])

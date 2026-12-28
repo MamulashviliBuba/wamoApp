@@ -1,5 +1,5 @@
 const catalog=[]
-const tabs=[['home','house','მთავარი','Home','Главная'],['places','map-pin','ადგილები','Places','Места'],['search','search','ძებნა','Search','Поиск'],['community','heart','ფიდი','Feed','Лента'],['calendar','calendar','პაემნები','Dates','Даты'],['profile','user','პროფილი','Profile','Профиль']]
+const tabs=[['home','house','მთავარი','Home','Главная'],['places','map-pin','ადგილები','Places','Места'],['search','search','ძებნა','Search','Поиск'],['community','heart','ლენტა','Feed','Лента'],['calendar','calendar','პაემნები','Dates','Даты'],['profile','user','პროფილი','Profile','Профиль']]
 function createLive(){
  let venues=[],ideas=[],categories=[],moodRules=[],all=[],loading=true,failed=false,request=0,nearestLocation=null
  const local=()=>accounts.local()||tr('მხოლოდ ამ მოწყობილობაზე','On this device only','Только на этом устройстве')
@@ -892,7 +892,9 @@ document.addEventListener('keydown',e=>{
  for(const item of items)item.tabIndex=-1
  items[index].tabIndex=0;items[index].focus()
 })
-return {custom,exportDate,repeat,toggleStop,openSelection,sampleDay,logo(n){localStorage.setItem('wamoHue',n);paint(false)},buildRoute,useRoute(){custom(null,-1,null,proposed)},
+return {storyVenues:()=>venues.map(({id,name})=>({id,name})),
+ nearbyStoryVenues:origin=>venues.filter(hasPoint).map(v=>({id:v.id,km:sortValue(v,'nearest',origin)})).filter(x=>x.km<=10).sort((a,b)=>a.km-b.km).map(x=>x.id),
+ custom,exportDate,repeat,toggleStop,openSelection,sampleDay,logo(n){localStorage.setItem('wamoHue',n);paint(false)},buildRoute,useRoute(){custom(null,-1,null,proposed)},
 prompt(q){const form=$('#chat-line');form.elements.q.value=q;this.ask(form)},
 ask(form){
  const words=form.elements.q.value.toLowerCase().trim().split(/\s+/)

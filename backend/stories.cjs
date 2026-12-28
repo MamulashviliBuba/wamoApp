@@ -1,7 +1,12 @@
 const visible=`(s.owner=$1 OR s.audience='public' OR (s.audience='pair' AND EXISTS(
  SELECT 1 FROM wamo.members m JOIN wamo.members a USING(pair)
  WHERE m.owner=$1 AND a.owner=s.owner AND m.pair=s.pair)))`
-const fields=`s.id,s.created,s.audience,s.body,s.photo IS NOT NULL AS photo,s.owner=$1 AS mine,
+const fields=`s.id,
+ (SELECT NULLIF(trim(p.data->>'name'),'') FROM wamo.profiles p WHERE p.owner=s.owner AND p.is_public AND s.audience='public') AS author_name,
+ EXISTS(SELECT 1 FROM wamo.story_saves WHERE owner=$1 AND story=s.id) AS saved,
+ EXISTS(SELECT 1 FROM wamo.story_follows WHERE owner=$1 AND author=s.owner) AS following,
+ (SELECT d.name FROM wamo.directory d WHERE d.id=s.venue_id) AS venue_name,
+ (SELECT d.id FROM wamo.directory d WHERE d.id=s.venue_id) AS venue_id,s.created,s.audience,s.body,s.photo IS NOT NULL AS photo,s.owner=$1 AS mine,
  (SELECT count(*)::int FROM wamo.reactions WHERE story=s.id) AS likes,
  EXISTS(SELECT 1 FROM wamo.reactions WHERE story=s.id AND owner=$1) AS liked,
  (SELECT count(*)::int FROM wamo.replies WHERE story=s.id) AS comments`
@@ -17,12 +22,35 @@ exports.routes=(api,db,fail,user,guard)=>api.register(async a=>{
   return value.trim()
  }
  const ok=result=>result[0]||fail(404,'ჩანაწერი მიუწვდომელია')
- a.get('/stories',async r=>{
+ async function list(r){
   const {view,q='',offset=0}=r.query
-  return rows(`SELECT ${fields} FROM wamo.stories s WHERE ${visible}
+  const nearby=r.method==='POST'
+  const ids=nearby?r.body?.venues:[]
+  if(!Array.isArray(ids)||ids.length>500||ids.some(id=>typeof id!=='string'||!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)))fail(400,'Invalid venues')
+  const mode=nearby?'nearby':view||'public'
+  return rows(`WITH feed AS (SELECT ${fields} FROM wamo.stories s WHERE ${visible}
    AND (CASE $2 WHEN 'archive' THEN s.owner=$1 WHEN 'pair' THEN s.audience='pair' AND s.pair=(SELECT pair FROM wamo.members WHERE owner=$1) ELSE s.audience='public' END)
-   AND strpos(lower(s.body),lower($3))>0 ORDER BY s.created DESC,s.id LIMIT 13 OFFSET $4`,r.viewer,view||'public',String(q).slice(0,150),Math.max(0,Number(offset)|0))
- })
+   AND ($2<>'nearby' OR s.venue_id=ANY($5::uuid[])))
+   SELECT * FROM feed WHERE ($2<>'saved' OR saved) AND ($2<>'following' OR following)
+   AND ($2<>'nearby' OR venue_id IS NOT NULL)
+   AND strpos(lower(body||' '||coalesce(venue_name,'')),lower($3))>0
+   ORDER BY CASE WHEN $2='nearby' THEN array_position($5::uuid[],venue_id) END,
+    CASE WHEN $2='popular' THEN likes+comments END DESC,
+    CASE WHEN $2='all' THEN greatest(created,(SELECT max(created) FROM wamo.replies WHERE story=feed.id)) END DESC,
+    created DESC,id LIMIT 13 OFFSET $4`,r.viewer,mode,String(q).slice(0,150),Math.max(0,Number(offset)|0),ids)
+ }
+ a.get('/stories',list)
+ a.post('/stories/nearby',list)
+ for(const kind of ['save','follow']){
+  const follow=kind==='follow',table=follow?'story_follows':'story_saves',column=follow?'author':'story'
+  a.post('/stories/:id/'+kind,async r=>{
+   if(typeof r.body?.active!=='boolean')fail(400,'Invalid selection')
+   const target=ok(await rows(`SELECT ${follow?'owner':'id'} AS key FROM wamo.stories WHERE id=$1 AND audience='public'`,r.params.id))
+   if(follow&&target.key===r.viewer)fail(400,'Cannot follow yourself')
+   await rows(r.body.active?`INSERT INTO wamo.${table}(owner,${column}) VALUES($1,$2) ON CONFLICT DO NOTHING`:`DELETE FROM wamo.${table} WHERE owner=$1 AND ${column}=$2`,r.viewer,target.key)
+   return {active:r.body.active}
+  })
+ }
  a.get('/stories/:id',async r=>{
   const post=ok(await rows(`SELECT ${fields} FROM wamo.stories s WHERE ${visible} AND s.id=$2`,r.viewer,r.params.id))
   post.replies=await rows(`SELECT c.id,c.body,c.created,c.owner=$1 AS mine,c.owner=s.owner AS author
@@ -36,11 +64,12 @@ exports.routes=(api,db,fail,user,guard)=>api.register(async a=>{
  a.post('/stories',{bodyLimit:850000},async r=>{
   const {body,audience,photo}=r.body||{}
   if(!['private','pair','public'].includes(audience))fail(400,'აირჩიე ხილვადობა')
+  if(r.body.venue_id&&!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(r.body.venue_id))fail(400,'Invalid venue')
   const image=photo?require('./photos.cjs').picture({photo},fail):null
-  return ok(await rows(`INSERT INTO wamo.stories(owner,audience,body,photo,pair)
-   SELECT $1,$2,$3,$4,CASE WHEN $2='pair' THEN (SELECT pair FROM wamo.members WHERE owner=$1) END
-   WHERE ($2<>'pair' OR EXISTS(SELECT 1 FROM wamo.members WHERE owner=$1))
-    AND (SELECT count(*) FROM wamo.stories WHERE owner=$1 AND created>now()-interval '24 hours')<20 RETURNING id`,r.viewer,audience,str(body,1500),image))
+  return ok(await rows(`INSERT INTO wamo.stories(owner,audience,body,photo,pair,venue_id)
+   SELECT $1,$2,$3,$4,CASE WHEN $2='pair' THEN (SELECT pair FROM wamo.members WHERE owner=$1) END,$5
+   WHERE ($5::uuid IS NULL OR EXISTS(SELECT 1 FROM wamo.directory WHERE id=$5)) AND ($2<>'pair' OR EXISTS(SELECT 1 FROM wamo.members WHERE owner=$1))
+    AND (SELECT count(*) FROM wamo.stories WHERE owner=$1 AND created>now()-interval '24 hours')<20 RETURNING id`,r.viewer,audience,str(body,1500),image,r.body.venue_id||null))
  })
  a.post('/stories/:id/react',async r=>{
   const args=[r.viewer,r.params.id]
