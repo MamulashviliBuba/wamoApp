@@ -212,6 +212,7 @@ function createLive(){
    '<span><a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span></div>'
  }
  function mountWeather(){
+  if(accounts.option('weather')){clearTimeout(weatherTimer);return}
   clearTimeout(weatherTimer)
   const row=$('header.live-header>.row:last-child')
   if(!row)return
@@ -237,7 +238,7 @@ function createLive(){
   }else if(!weatherRequest)weatherTimer=setTimeout(mountWeather,Math.max(100,weatherDue-Date.now()))
  }
  function top(){
-  if(page==='couple')return ''
+  if(page==='couple'||page==='settings')return ''
   if(page==='date'||page==='incognito'){
    const x=(page==='date'?ideas:surprises).find(item=>item.id===id)
    return '<header class="spot-bar date-bar">'+backBtn()+(x?'<div><b>'+name(x)+'</b><small>'+safe(x.guide.mood||x.city||venue(x).city)+'</small></div><button type="button" class="circle" aria-label="გაზიარება" onclick="liveWamo.share()">'+icon('share-2')+'</button>':'')+'</header>'
@@ -381,6 +382,7 @@ function createLive(){
  function locate(retry=false){
   if(!document.getElementById('nearby-list'))return
   if(retry||Date.now()-locatedAt>60000)position=null
+  if(!retry&&!position&&accounts.option('location')){document.getElementById('nearby-list').innerHTML=btn(icon('locate-fixed')+tr('ჩემი მდებარეობა','Use my location','Моя геопозиция'),'liveWamo.locate(true)');return}
   if(retry)locationProblem=''
   showNearby()
   if(position||locating||locationProblem)return
@@ -554,9 +556,11 @@ function createLive(){
  function notices(){
   const offers=venues.flatMap(v=>v.offers.map(o=>offer(v,o)))
   const notice=(p,i,t,d)=>link(p,'<span>'+icon(i)+'</span><div><b>'+t+'</b><p>'+d+'</p></div>','notice')
-  return (nextDates(10)||notice('feed','calendar-heart','დაგეგმე პაემანი','აღმოაჩინე იდეები და დაამატე კალენდარში'))+
-   notice('favorites','heart','შენი ფავორიტები',db.saved.length+' შენახული იდეა და ადგილი')+
-   notice('deals','ticket-percent','წამოს შეთავაზებები',offers.length?offers.length+' მოქმედი შეთავაზება':'ახალი ფასდაკლებები აქ გამოჩნდება')+offers.join('')
+  const items=[]
+  if(!accounts.option('dates'))items.push(nextDates(10)||notice('feed','calendar-heart','დაგეგმე პაემანი','აღმოაჩინე იდეები და დაამატე კალენდარში'))
+  if(!accounts.option('saved'))items.push(notice('favorites','heart','შენი ფავორიტები',db.saved.length+' შენახული იდეა და ადგილი'))
+  if(!accounts.option('offers'))items.push(notice('deals','ticket-percent','წამოს შეთავაზებები',offers.length?offers.length+' მოქმედი შეთავაზება':'ახალი ფასდაკლებები აქ გამოჩნდება'),offers.join(''))
+  return items.join('')||box(entry('settings','bell-off',tr('შეტყობინებების ჩართვა','Enable notifications','Включить уведомления')))
  }
  function dateVenues(e){
   const ids=e.stops?.length?e.stops.map(s=>s.venue_id):[e.key]
@@ -1504,6 +1508,7 @@ function paint(reset=true){
   seen.push(page)
  }
  document.documentElement.className=db.theme
+ document.documentElement.classList.toggle('reduce-motion',accounts.option('reduce'))
  document.documentElement.lang=['ka','en','ru'][db.lang]
  const gate=loading?'<main><img class="portrait" src="/assets/logo.svg" alt="Wamo"></main>':studio?'':accounts.gate()
  if(gate){app.innerHTML=gate;icons();scrollTo(0,0);return}
@@ -1511,10 +1516,11 @@ function paint(reset=true){
  const body=failed?box(btn(tr('სცადე ხელახლა','Retry','Повторить'),'liveWamo.sync()')):loading?box(tr('იტვირთება…','Loading…','Загрузка…')):screens[page]()
  if(studio&&page!=='date'&&page!=='incognito')app.innerHTML='<main data-page="'+page+'"><div class="between section">'+link('feed',icon('sparkles')+' იდეები')+'<small>ADMIN · PREVIEW</small>'+link('calendar',icon('calendar-days')+' კალენდარი')+'</div>'+(page==='incognito'||page==='business'?top():'')+body+'</main>'
  else app.innerHTML=standalone?body:'<main data-page="'+page+'">'+top()+body+'</main>'+navigation()+tray()
+ if(['dates','saved','offers'].every(accounts.option))document.querySelector('header.live-header a[href="#notifications"]')?.classList.remove('dot')
  enhance();mountPick();mountWeather();showHours();icons();watchTags();mountMap()
  const hue=Number(localStorage.getItem('wamoHue'))
  for(const img of document.querySelectorAll('header .brand img'))img.style.filter='hue-rotate('+hue+'deg)'
- if(filters.sort==='nearest'&&!nearestLocation&&['places','search'].includes(page)&&!failed&&navigator.geolocation){
+ if(filters.sort==='nearest'&&!nearestLocation&&!accounts.option('location')&&['places','search'].includes(page)&&!failed&&navigator.geolocation){
   const trigger=$('#sort-availability')
   navigator.geolocation.getCurrentPosition(({coords})=>{
    if(!trigger?.isConnected||filters.sort!=='nearest')return

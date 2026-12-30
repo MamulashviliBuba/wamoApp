@@ -291,21 +291,55 @@ const accounts=(()=>{
    <div class="visibility">${[tr('პირადი','Private','Личный'),tr('საჯარო','Public','Публичный')].map((text,i)=>`<button aria-pressed="${!!i===visible}" onclick="accounts.visibility(${!!i},this)">${icon(i?'globe':'lock')}${text}</button>`).join('')}</div>
    <p>${tr('საჯარო ბმულზე მხოლოდ სახელი და ფოტო გამოჩნდება. ელფოსტა, ასაკი და გეგმები პირადია.','Anyone with a public link can see your name and photo only. Your email, birthday, age and plans stay private.','По публичной ссылке видны только имя и фото. Почта, дата рождения, возраст и планы скрыты.')}</p>
    ${visible?`<a class="entry" href="${url}" target="_blank" rel="noopener">${icon('external-link')}${tr('პროფილის ნახვა','View public profile','Открыть профиль')}</a>
-   <input readonly aria-label="Profile link" onclick="this.select()" value="${url}">`:`<small>${tr('პირად რეჟიმში ძველი ბმული გაუქმდება.','Switching to private disables the old link.','Личный режим отключает прежнюю ссылку.')}</small>`}`,'private-info')
+   <div class="pref-copy"><input readonly aria-label="Profile link" onclick="this.select()" value="${url}">${btn(icon("copy")+tr("კოპირება","Copy","Копировать"),"accounts.copyLink(this)")}</div>`:`<small>${tr('პირად რეჟიმში ძველი ბმული გაუქმდება.','Switching to private disables the old link.','Личный режим отключает прежнюю ссылку.')}</small>`}`,'private-info')
+ }
+ const prefKey=k=>'wamo:prefs:1:'+user?.id+':'+k
+ function option(k){
+  try{return localStorage.getItem(prefKey(k))==='1'}catch{return false}
+ }
+ function toggle(k,b){
+  const value=!option(k)
+  try{localStorage.setItem(prefKey(k),value?'1':'0')}catch{return toast(tr('ვერ შეინახა','Could not save','Ошибка сохранения'))}
+  b.setAttribute('aria-checked',String(k==='reduce'?value:!value))
+  document.documentElement.classList.toggle('reduce-motion',option('reduce'))
+ }
+ function resetFilters(){
+  if(!confirm(tr('გავასუფთაო ამ მოწყობილობაზე შენახული ყველა ფილტრი?','Reset all saved filters on this device?','Сбросить все фильтры на устройстве?')))return
+  for(const scope of ['catalog','random','archive','favorites','community'])localStorage.removeItem('wamo:filters:1:'+user.id+':'+scope)
+  location.reload()
+ }
+ async function copyLink(b){
+  const field=b.previousElementSibling
+  try{await navigator.clipboard.writeText(field.value);toast(tr('ბმული დაკოპირდა','Link copied','Ссылка скопирована'))}
+  catch{field.select();toast(tr('დააკოპირე მონიშნული ბმული','Copy the selected link','Скопируйте выделенную ссылку'))}
  }
  function settings(){
-  return `<div class="settings-title">${round('profile','arrow-left',tr('პროფილი','Profile','Профиль'))}<h1>${tr('პარამეტრები','Settings','Настройки')}</h1></div>`+
+  const row=(k,i,t)=>`<button class="pref-switch" role="switch" aria-checked="${k==='reduce'?option(k):!option(k)}" onclick="accounts.toggle('${k}',this)">${icon(i)}<span>${t}</span><i></i></button>`
+  return `<div class="prefs"><div class="settings-title">${round('profile','arrow-left',tr('პროფილი','Profile','Профиль'))}<h1>${tr('პარამეტრები','Settings','Настройки')}</h1></div>
+   <button class="pref-person" onclick="accounts.edit()"><span>${hasPhoto?'<img src="/api/avatar" alt="">':icon('user-round')}</span><div>${safe(db.name)}<small>${tr('პროფილის შეცვლა','Edit profile','Изменить профиль')}</small></div>${icon('pencil')}</button>`+
    box(`<h2>${tr('პირადი ინფორმაცია','Private details','Личные данные')}</h2>
    <div class="private-row">${icon('mail')}<div><small>${tr('ელფოსტა','Email','Почта')}</small><b>${safe(user.email)}</b></div></div>
    <div class="security-actions">${btn(emailLabel(),"accounts.security('emailChange')")}${btn(passwordLabel(),"accounts.security('password')")}</div>
    <div class="private-row">${icon('cake')}<div><small>${dobLabel()}</small><b>${safe(dob)}</b><small>${tr('ასაკი','Age','Возраст')}</small><b>${age}</b></div>
    ${btn(tr('შეცვლა','Edit','Изменить'),'accounts.edit()')}</div>`,'private-info')+
-   privacy()+box(`<p class="sync-state">${safe(status())}</p>`+
+   box(entry('subscription','crown',tr('წევრობა','Membership','Подписка'))+entry('couple','heart',tr('წყვილის ანგარიში','Partner settings','Настройки пары'))+entry('archive','images',tr('ჩემი არქივი','My archive','Мой архив')),'pref-links')+
+   privacy()+
+   box(`<h2>${tr('შეტყობინებები','Notifications','Уведомления')}</h2><p>${tr('აირჩიე, რა გამოჩნდეს აპის შეტყობინებებში ამ მოწყობილობაზე.','Choose what appears in the notification list on this device.','Что показывать в уведомлениях приложения на этом устройстве.')}</p>`+
+    row('dates','calendar-days',tr('პაემნები','Dates','Свидания'))+row('saved','heart',tr('რჩეულები','Favorites','Избранное'))+row('offers','ticket-percent',tr('შეთავაზებები','Offers','Предложения')),'pref-links')+
+   box(`<h2>${tr('გარეგნობა','Appearance','Оформление')}</h2>
+    <div class="pref-line">${tr('ენა','Language','Язык')}${languages()}</div><div class="pref-line">${tr('თემა','Theme','Тема')}${themes()}</div>`,'pref-links')+
+   box(`<h2>${tr('ამ მოწყობილობაზე','On this device','На этом устройстве')}</h2>`+
+    row('reduce','wind',tr('ნაკლები ანიმაცია','Reduce motion','Меньше анимации'))+
+    row('weather','cloud-sun',tr('ამინდი ზედა ზოლში','Weather in header','Погода в шапке'))+
+    row('location','locate-fixed',tr('მდებარეობის ავტომატური მოთხოვნა','Automatic location requests','Автозапрос геопозиции'))+
+    `<p>${tr('გამორთვისას რუკაზე მდებარეობას ხელით მიუთითებ. ბრაუზერის ნებართვა უცვლელი რჩება.','When off, request your location manually on the map. Browser permissions stay unchanged.','При отключении запросите позицию на карте вручную. Разрешения браузера не изменятся.')}</p>`+
+    btn(icon('rotate-ccw')+tr('ფილტრების გასუფთავება','Reset saved filters','Сбросить фильтры'),'accounts.resetFilters()','pref-reset'),'pref-links')+
+   box(`<p class="sync-state">${safe(status())}</p>`+
     (guest&&(guest.saved.length||guest.dates.length)?btn(tr('სტუმრის გეგმების კოპირება','Copy guest favorites and dates','Скопировать данные гостя'),'accounts.copyGuest()'):'')+
     (failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):'')+
-    btn(icon('log-out')+labels().logout,'accounts.logout()','sign-out'),'private-info')
+    btn(icon('log-out')+labels().logout,'accounts.logout()','sign-out'),'private-info')+'</div>'
  }
- return {settings,visibility,security,isBirthday:day=>!!user&&!!dob&&dob.slice(5,10)===day.slice(5,10),get hasPhoto(){return hasPhoto},get viewer(){return user?.id},get ready(){return !!user&&!!dob&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
+ return {option,toggle,resetFilters,copyLink,settings,visibility,security,isBirthday:day=>!!user&&!!dob&&dob.slice(5,10)===day.slice(5,10),get hasPhoto(){return hasPhoto},get viewer(){return user?.id},get ready(){return !!user&&!!dob&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
  copyGuest(){
   if(!guest||!confirm(tr('დავაკოპირო სტუმრის მონაცემები?','Copy guest favorites and dates from this device to your account?','Скопировать данные гостя в аккаунт?')))return
   db.saved=[...new Set([...db.saved,...guest.saved])]

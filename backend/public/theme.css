@@ -1498,3 +1498,43 @@ dialog:has(#pairForm)>.between>button.circle:focus-visible{outline:none;color:va
 #app button.comment-face{padding:0;min-height:0;min-width:0;border:0;border-radius:50%;background:var(--soft);color:var(--rose);display:grid;place-items:center}
 #app .comment-copy{color:inherit}
 #firstProfile .profile-notice{display:block;color:var(--sub);line-height:1.5;text-align:center}
+
+/* Account settings */
+.prefs{max-width:580px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-bottom:20px}
+.prefs .settings-title{margin:0;display:grid;grid-template-columns:44px 1fr 44px;padding:4px 0}
+.prefs h1{text-align:center}
+.prefs :is(h1,h2,button,.entry b,.pref-line){font-family:WamoPlaceControl,var(--ui);font-weight:400}
+.prefs .box,.prefs .pref-person{margin:0;border:1px solid var(--line);border-radius:22px;padding:16px;background:linear-gradient(125deg,color-mix(in srgb,var(--rose) 5%,transparent),transparent 56%),var(--panel)}
+.prefs .pref-person{display:flex;width:100%;text-align:left;gap:14px;background:radial-gradient(ellipse at top left,#f9689138,transparent 74%),var(--panel);border-color:#ed739343;font-size:21px}
+.pref-person div,.prefs .pref-switch span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pref-person small,.prefs .private-row small{display:block;color:var(--sub);font:13px/1.6 var(--ui)}
+.pref-person>span,.pref-person img{width:54px;height:54px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#ee729525}
+.prefs h2{font-size:19px;margin:0 0 8px}
+.prefs p{font-size:13px;line-height:1.65;color:var(--sub);margin:8px 0 12px}
+.prefs :is(.entry,.pref-switch,.pref-line){display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;gap:11px;padding:10px 0;min-height:54px;border:none;border-radius:0;background:none;box-shadow:none;font-size:16px;color:var(--ink)}
+.prefs :is(.entry+.entry,.pref-switch+.pref-switch,.pref-line+.pref-line){border-top:1px solid var(--line)}
+.prefs :is(.entry,.pref-switch)>svg:first-child,.pref-person svg,.pref-copy svg{color:var(--rose)}
+.prefs :is(.entry,.pref-switch)>svg:first-child{width:34px;height:34px;padding:8px;border-radius:12px;background:#ed72951a}
+.prefs .entry>svg:last-child{width:16px;color:var(--sub)}
+.pref-switch i{width:40px;height:24px;padding:3px;border-radius:20px;background:#8886;transition:background .2s}
+.pref-switch i:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white;transition:transform .2s}
+.pref-switch[aria-checked=true] i{background:var(--rose)}
+.pref-switch[aria-checked=true] i:before{transform:translateX(16px);background:#381521}
+.prefs .pref-copy{display:flex;gap:6px}
+.pref-copy input{min-width:0;flex:1;font-size:13px}
+.prefs button:not(.pref-switch,.pref-person,.circle){border-radius:14px;font-size:15px;box-shadow:none}
+.prefs .visibility button[aria-pressed=true]{background:#ed739321;border-color:var(--rose);color:var(--rose)}
+.prefs .pref-reset{width:100%}
+.prefs .pref-line{flex-wrap:wrap}
+.prefs .pref-line .row{margin:0!important}
+.prefs .pref-links{padding-block:10px}
+.prefs .pref-links h2{margin-top:6px}
+.prefs .private-row{padding:10px 0}
+.prefs .private-info a.entry{justify-content:flex-start}
+.prefs .private-info a.entry>svg:first-child{width:34px;flex:none}
+.prefs .pref-copy{align-items:center}
+.prefs .pref-line .flag-picker{margin:0}
+.prefs .private-row:last-child div{grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.prefs .private-row:last-child b{font-size:14px}
+@media(max-width:395px){.prefs .private-row:last-child div{grid-template-columns:1fr}}
+html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
