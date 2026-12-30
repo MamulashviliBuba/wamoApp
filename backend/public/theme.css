@@ -140,23 +140,8 @@ main[data-page=post] .story-photo:not([hidden]){aspect-ratio:auto;object-fit:con
 .story-box .story-actions button:last-child:not(:first-child){margin-left:auto}
 .story-box:not(:has(.story-person)){padding:14px!important}
 #app main .intro .circle{flex:none;padding:0;display:grid;place-items:center}
-#app main[data-page=subscription] #membership>h1{display:none}
-#membership .billing-note{color:var(--gold);background:#eeab3a1b;border:1px solid #f0b44f42;border-radius:18px;padding:14px;margin:0 0 18px;font-weight:600}
-#membership .mp-list{grid-template-columns:1fr;padding:12px;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
-#membership .mp-card{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;border-radius:20px;gap:10px;background:var(--panel)}
-#membership .mp-choice,#membership .mp-cost,#membership .mp-select{grid-column:1/-1}
-#membership .mp-title{flex:1;justify-content:space-between}
-#membership .mp-title em{color:white;background:var(--gradient);font-size:13px}
-#membership .mp-cost{flex-direction:row;justify-content:start;align-items:baseline;gap:8px;color:var(--sub)}
-#membership .mp-cost b{font:800 28px var(--ui);color:var(--rose)}
-#membership .mp-value,#membership .mp-save{border-radius:14px;background:var(--bg);padding:10px;font:14px/1.45 var(--ui);color:var(--sub);text-align:left}
-#membership .mp-value b,#membership .mp-save b{display:block;color:var(--ink);font-size:17px}
-#membership .mp-save b{color:var(--gold)}
-#membership .mp-foot{align-items:flex-start;flex-direction:column;font-size:14px;border:0;margin:0;padding:0}
-#membership .mp-foot em{font-size:14px}
-#membership .mp-select{display:grid;place-items:center;border-radius:24px;background:var(--raised);min-height:44px;font-weight:700}
-#membership .mp-card:has(:checked) .mp-select{background:var(--gradient);color:white;font-size:0}
-#membership .mp-card:has(:checked) .mp-select:after{content:'✓ არჩეულია';font-size:14px}
+
+
 #map-frame .map-start{border-radius:24px;width:100%;min-height:230px;background:repeating-linear-gradient(30deg,transparent 0 40px,#cf83a512 41px 45px),repeating-linear-gradient(124deg,transparent 0 60px,#cf83a515 60px 64px),var(--panel);flex-direction:column}
 .map-start svg{color:var(--rose);width:32px;height:32px}
 #suggestion h2{display:flex;align-items:center;gap:9px}#suggestion h2 svg,.bot-hello svg{color:var(--rose)}
@@ -174,7 +159,7 @@ dialog:has(#identity) .google img{width:20px;height:20px}
 dialog #identity{padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:24px}
 dialog #identity input{border-radius:15px}
 dialog #identity .cta{border-radius:16px}
-@media(max-width:370px){#membership .mp-list{padding:6px}#membership .mp-card{padding:10px}#membership .mp-value,#membership .mp-save{padding:7px}main .stats .box{padding:8px}}
+@media(max-width:370px){main .stats .box{padding:8px}}
 
 
 .notice{display:flex;align-items:flex-start;gap:13px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:22px;margin-bottom:10px}
@@ -195,7 +180,7 @@ main .scene>span:not(.cut){overflow:hidden;text-overflow:ellipsis}
 .biz-info.box{border-color:var(--rose);background:var(--soft)}.biz-info b{color:var(--rose)}
 .biz-totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .biz-totals .box{margin:0}.biz-totals b{display:block;font-size:22px}
-#membership .mp-value,#membership .mp-save{align-self:stretch}
+
 #app .tiny-head small{white-space:normal}
 @media(min-width:960px){.roll{right:max(20px,calc(50% - 460px))}}
 @media(max-width:354px){.choice-grid button{letter-spacing:-.4px;font-weight:600;font-size:12px}}
@@ -419,7 +404,7 @@ main .box,main .nothing,main .story-row,.story-box,.notice{border-radius:22px}
 #app nav a.on::before{content:"";position:absolute;inset:-5px 0;border-radius:19px;background:var(--soft);z-index:-1;pointer-events:none}
 }
 #app nav a.on svg{fill:none;stroke-width:2.5}
-#app main .cta,dialog .cta,main .accent-btn,.play-btn,button.chosen,.choice-grid button.chosen,.segments button.chosen,#membership .mp-card:has(:checked) .mp-select{background:var(--accent);color:var(--on-accent);box-shadow:none}
+#app main .cta,dialog .cta,main .accent-btn,.play-btn,button.chosen,.choice-grid button.chosen,.segments button.chosen{background:var(--accent);color:var(--on-accent);box-shadow:none}
 #app main .cta,dialog .cta{font:700 15px/1.4 var(--font-control);border-radius:17px}
 #app main .tiny-head{border-bottom:1px solid var(--line)}
 #app main .person-cover{background:linear-gradient(165deg,#28122910,#360d2480),url('/assets/rooftop.jpg') center 56%/cover;height:135px}
