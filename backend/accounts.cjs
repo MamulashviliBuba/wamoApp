@@ -84,29 +84,38 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
  const challenge=/^__Secure-neon-auth\.session_chall[ae]nge=/
  const flags='; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='
  const headers={origin,'x-neon-auth-proxy':'fastify'}
+ const retry='/?signin=retry'
+ const challengeCookies=req=>(req.headers.cookie||'').split(/; */).filter(c=>challenge.test(c)&&!c.endsWith('='))
+ const clearChallenges=['session_challenge','session_challange'].map(name=>'__Secure-neon-auth.'+name+'='+flags+0)
+ const proxyHeaders=req=>({...headers,...(req.headers['user-agent']?{'user-agent':req.headers['user-agent']}:{})})
  api.post('/api/google',async(req,res)=>{
   guard(req)
-  const r=await request(endpoint+'sign-in/social',{method:'POST',headers:{...headers,'content-type':'application/json'},redirect:'manual',signal:AbortSignal.timeout(15000),
-   body:JSON.stringify({provider:'google',callbackURL:origin+'/account/callback',disableRedirect:true})})
-  const data=await r.json()
+  const r=await request(endpoint+'sign-in/social',{method:'POST',headers:{...proxyHeaders(req),'content-type':'application/json'},redirect:'manual',signal:AbortSignal.timeout(15000),
+   body:JSON.stringify({provider:'google',callbackURL:origin+'/account/callback',errorCallbackURL:origin+'/account/callback',disableRedirect:true})}).catch(()=>fail(503,'Google sign-in unavailable'))
+  const data=await r.json().catch(()=>null)
   const cookies=r.headers.getSetCookie().filter(c=>challenge.test(c)).map(c=>c.split(';')[0]+flags+600)
-  if(!r.ok||!cookies.length||!data.url||![new URL(endpoint).origin,'https://accounts.google.com'].includes(new URL(data.url).origin))fail(503,'Google sign-in unavailable')
-  res.header('Set-Cookie',cookies)
-  return {url:data.url}
+  if(!r.ok||!cookies.length||!URL.canParse(data?.url))fail(503,'Google sign-in unavailable')
+  const next=new URL(data.url)
+  if(next.username||next.password||![new URL(endpoint).origin,'https://accounts.google.com'].includes(next.origin))fail(503,'Google sign-in unavailable')
+  // Expire obsolete cookie spellings if the provider now sets only one of them.
+  res.header('Set-Cookie',[...cookies,...clearChallenges.filter(old=>!cookies.some(c=>c.split('=')[0]===old.split('=')[0]))])
+  return {url:next.href}
  })
  api.get('/account/callback',async(req,res)=>{
   const verifier=req.query.neon_auth_session_verifier
-  const cookies=(req.headers.cookie||'').split(/; */).filter(c=>challenge.test(c))
-  if(!cookies.length||typeof verifier!=='string'||!verifier)return res.redirect('/?signin=retry')
+  const cookies=challengeCookies(req)
+  const interrupted=()=>res.header('Set-Cookie',clearChallenges).redirect(retry)
+  if(!cookies.length||req.query.error||typeof verifier!=='string'||!verifier)return interrupted()
   try{
    const r=await request(endpoint+'get-session?neon_auth_session_verifier='+encodeURIComponent(verifier),{
-    headers:{...headers,cookie:cookies.join('; ')},redirect:'error',signal:AbortSignal.timeout(15000)})
+    headers:{...proxyHeaders(req),cookie:cookies.join('; ')},redirect:'error',signal:AbortSignal.timeout(15000)})
    const set=r.headers.getSetCookie().find(c=>c.startsWith(upstream+'='))
    const data=await r.json()
-   if(!r.ok||!set||!data?.user?.emailVerified)return res.redirect('/?signin=retry')
-   res.header('Set-Cookie',[cookie+'='+set.split(';')[0].slice(upstream.length+1)+flags+604800,...cookies.map(c=>c.split('=')[0]+'='+flags+0)])
+   const token=set?.split(';')[0].slice(upstream.length+1)
+   if(!r.ok||!token||!data?.user?.emailVerified)return interrupted()
+   res.header('Set-Cookie',[cookie+'='+token+flags+604800,...clearChallenges])
    return res.redirect('/')
-  }catch{return res.redirect('/?signin=retry')}
+  }catch{return interrupted()}
  })
  api.get('/api/avatar',async(req,res)=>{
   const u=await user(req,res)

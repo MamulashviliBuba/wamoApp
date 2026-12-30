@@ -95,7 +95,7 @@ const accounts=(()=>{
   if(!user)return `<main class="welcome-card" data-page="login">
    <div class="welcome-photo"><img src="/assets/dinner.jpg" alt=""><img class="brandmark" src="/assets/logo.svg" alt="Wamo"></div>
    <h1 lang="ka">წამო</h1>
-   ${preview.get('signin')==='retry'?'<p>Google sign-in was interrupted. Please try again.</p>':''}
+   ${preview.get('signin')==='retry'?'<p role="alert">'+googleRetry()+'</p>':''}
    ${btn('<img src="/assets/google.svg" alt="" width="20" height="20">'+tr('Google-ით გაგრძელება','Continue with Google','Продолжить с Google'),'accounts.google(this)','google')}
    ${btn(L.register,"accounts.open('register')",'cta')}
    ${btn(L.login,"accounts.open('login')",'pill')}${choices}</main>`
@@ -180,13 +180,29 @@ const accounts=(()=>{
   }catch(e){form.querySelector('[role=alert]').textContent=e.message}
   finally{button.disabled=false}
  }
- async function google(button){
-  button.disabled=true
+ const googleRetry=()=>tr('Google-ით შესვლა ვერ დასრულდა. სცადე ხელახლა ამავე ჩანართში ან შედი ელფოსტით.','Google sign-in was interrupted. Retry in this tab or sign in with email.','Вход через Google прерван. Повторите в этой вкладке или войдите по почте.')
+ let googleAttempt
+ function resetGoogle(){
+  googleAttempt?.abort()
+  googleAttempt=null
+  document.querySelectorAll('button.google').forEach(b=>b.disabled=false)
+ }
+ // Safari may restore the disabled button and old JS state from its back/forward cache.
+ window.addEventListener('pagehide',resetGoogle)
+ window.addEventListener('pageshow',event=>{if(event.persisted)resetGoogle()})
+ async function google(){
+  if(googleAttempt)return
+  const attempt=googleAttempt=new AbortController()
+  document.querySelectorAll('button.google').forEach(b=>b.disabled=true)
+  const timeout=setTimeout(()=>attempt.abort(),30000)
   try{
-   const r=await fetch('/api/google',{method:'POST',headers:{'X-Wamo':'1'}})
+   const r=await fetch('/api/google',{method:'POST',headers:{'X-Wamo':'1'},credentials:'same-origin',cache:'no-store',redirect:'error',signal:attempt.signal})
    if(!r.ok)throw Error()
-   location.assign((await r.json()).url)
-  }catch{button.disabled=false;toast('Google sign-in unavailable')}
+   const {url}=await r.json()
+   if(attempt===googleAttempt)location.assign(url)
+  }catch{
+   if(attempt===googleAttempt){resetGoogle();toast(googleRetry())}
+  }finally{clearTimeout(timeout)}
  }
  function panel(){
   const initials=db.name.trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase()

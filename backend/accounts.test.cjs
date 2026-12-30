@@ -34,6 +34,16 @@ test('Accounts, recovery, cloud saves, partner invitations, isolation and shared
   await p.goto(url+'/#profile')
   const google=await api.inject({method:'POST',url:'/api/google',headers:{origin:url,host:new URL(url).host,'x-wamo':'1'}})
   assert.equal(google.statusCode,200)
+  const pendingCookie=google.cookies.find(c=>c.name.endsWith('.session_challenge'))
+  assert(pendingCookie.secure&&pendingCookie.httpOnly&&pendingCookie.sameSite==='Lax')
+  for(const query of ['error=access_denied','neon_auth_session_verifier=wrong','neon_auth_session_verifier=test&neon_auth_session_verifier=test']){
+   const failed=await api.inject({url:'/account/callback?'+query,headers:{cookie:pendingCookie.name+'=fixture'}})
+   assert.equal(failed.headers.location,'/?signin=retry')
+   assert.equal(failed.cookies.length,2)
+   assert(failed.cookies.every(c=>c.maxAge===0&&c.name.startsWith('__Secure-neon-auth.session_chall')))
+  }
+  const missing=await api.inject({url:'/account/callback?neon_auth_session_verifier=test'})
+  assert.equal(missing.headers.location,'/?signin=retry')
   const callback=await api.inject({url:'/account/callback?neon_auth_session_verifier=test',headers:{cookie:[google.headers['set-cookie']].flat()[0].split(';')[0]}})
   assert.equal(callback.headers.location,'/')
   assert(callback.cookies.some(c=>c.name==='__Host-wamo'))
