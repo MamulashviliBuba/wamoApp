@@ -88,12 +88,15 @@ test('Story visibility, pair separation, photos, reactions, moderation and sugge
    await call(a,'admin/review',{kind:'stories',id:p.id},'POST',true)
    assert.equal((await call(a,path)).statusCode,audience==='public'?404:200)
   }
-  await db.query("INSERT INTO wamo.profiles(owner,data,is_public,avatar) VALUES($1,$2,true,$3)",[b,{name:'Test'},Buffer.from(photo,'base64')])
+  await db.query("INSERT INTO wamo.profiles(owner,data,avatar) VALUES($1,$2,$3)",[b,{name:'Test'},Buffer.from(photo,'base64')])
   const followTopic=randomUUID()
   const publish=async(owner,audience='public')=>(await call(owner,'stories',{body:followTopic,audience})).json().id
   const first=await publish(a),second=await publish(a)
   await publish(a,'private')
-  await publish(b)
+  const publicPost='stories/'+await publish(b)
+  const author=(await call(stranger,publicPost)).json()
+  assert.equal(author.author_name,'Test')
+  assert(author.author_photo)
   await publish(stranger)
   const following=async()=> (await call(b,'stories?view=following&q='+followTopic)).json().map(p=>p.id).sort()
   assert.deepEqual(await following(),[])
@@ -123,8 +126,12 @@ test('Story visibility, pair separation, photos, reactions, moderation and sugge
   const popular=(await call(b,'stories?view=popular&q='+topic)).json()
   assert.equal(popular.at(-1).preview_replies[0].photo,true)
   const avatarPath='replies/'+popular.at(-1).preview_replies[0].id+'/avatar'
+  const profilePath=avatarPath.replace('/avatar','/profile')
+  assert.deepEqual((await call(stranger,profilePath)).json(),{name:'Test',photo:true})
   assert.equal((await call(stranger,avatarPath)).statusCode,200)
   await db.query('UPDATE wamo.profiles SET is_public=false WHERE owner=$1',[b])
+  assert.equal((await call(stranger,profilePath)).statusCode,404)
+  assert.equal((await call(stranger,publicPost)).json().author_name,null)
   assert.equal((await call(stranger,avatarPath)).statusCode,404)
   assert.deepEqual(popular.map(p=>p.id),[storyIds[1],storyIds[2],storyIds[0]])
   const venueIds=[]

@@ -150,11 +150,15 @@ const stories=(()=>{
   const variation=(previewSeed+parseInt(post.id.slice(0,6),16)/0x1000000)%1
   return score>=24||(score>8&&variation<(score-8)/16)?4:3
  }
- function commentPreview(replies,count){
+ function commentFace(reply,content){
+  if(!reply.name||reply.mine)return '<span class="comment-face">'+content+'</span>'
+  return `<button type="button" class="comment-face" aria-label="პროფილის ნახვა · ${safe(reply.name)}" onclick="stories.replyProfile('${reply.id}')">${content}</button>`
+ }
+ function commentPreview(replies,count,key){
   return (replies||[]).slice(0,count).map(reply=>{
    const fallback=reply.name?safe(Array.from(reply.name)[0]):icon('user')
    const photo=reply.photo?`<img loading="lazy" alt="" src="/api/replies/${reply.id}/avatar" onerror="this.remove()">`:''
-   return `<div class="comment-line"><span class="comment-face">${fallback}${photo}</span><span class="comment-copy">${safe(reply.body)}</span>${reply.likes?'<small>'+icon('heart')+reply.likes+'</small>':''}</div>`
+   return `<div class="comment-line">${commentFace(reply,fallback+photo)}<a href="#post/${key}" class="comment-copy">${safe(reply.body)}</a>${reply.likes?'<small>'+icon('heart')+reply.likes+'</small>':''}</div>`
   }).join('')
  }
  const portraitObserver=new IntersectionObserver(entries=>{
@@ -177,7 +181,7 @@ const stories=(()=>{
    el.removeAttribute('data-preview-story')
    call('stories/'+key).then(post=>{
     if(!el.isConnected)return
-    el.innerHTML=commentPreview(post.replies,previewCount(post))
+    el.innerHTML=commentPreview(post.replies,previewCount(post),key)
     if(el.innerHTML){el.hidden=false;icons()}
    }).catch(()=>{})
   }
@@ -213,7 +217,7 @@ const stories=(()=>{
     <div class="story-meta">${icon('clock-3')}${time}</div>
     ${!p.mine&&p.audience==='public'?`<button type="button" class="story-author-open" aria-label="პროფილის ნახვა · ${safe(author)}" onclick="stories.authorPreview('${p.id}')"></button>`:''}</div>
    ${body}
-   ${!single&&p.comments>0?`<a class="top-comment" href="#post/${p.id}" ${p.preview_replies?.length?'':'hidden data-preview-story="'+p.id+'"'}>${commentPreview(p.preview_replies,previewCount(p))}</a>`:''}
+   ${!single&&p.comments>0?`<div class="top-comment" ${p.preview_replies?.length?'':'hidden data-preview-story="'+p.id+'"'}>${commentPreview(p.preview_replies,previewCount(p),p.id)}</div>`:''}
    <div class="story-actions"><button aria-label="მოწონება" aria-pressed="${p.liked}" class="${p.liked?'liked':''}" onclick="stories.react(this,'${p.id}')">${icon('heart')}<span>${p.likes}</span></button>
    ${single?'<button class="focus-reply" aria-label="კომენტარის დაწერა">'+icon('message-circle')+p.comments+'</button>':link('post/'+p.id,icon('message-circle')+' '+p.comments+' კომენტარი')}${p.audience==='public'?`<button class="story-save" aria-label="${saved?'შენახულიდან ამოღება':'შენახვა'}" aria-pressed="${saved}" onclick="stories.toggle(this,'${p.id}','save')">${icon('bookmark')}</button>`:''}</div>`,'story-box post-card')
  }
@@ -221,7 +225,7 @@ const stories=(()=>{
   const name=(c.mine?db.name:c.name)|| (c.author?'ავტორი':'წამოს წევრი')
   const src=c.mine&&accounts.hasPhoto?'/api/avatar':c.photo?'/api/replies/'+c.id+'/avatar':''
   return `<article class="thread-row">
-   <span class="comment-face">${safe(Array.from(name)[0])}${src?'<img loading="lazy" alt="" src="'+src+'" onerror="this.remove()">':''}</span>
+   ${commentFace(c,safe(Array.from(name)[0])+(src?'<img loading="lazy" alt="" src="'+src+'" onerror="this.remove()">':''))}
    <div class="reply-byline"><strong>${safe(name)}</strong>${c.author&&name!=='ავტორი'?'<small>ავტორი</small>':''}</div>
    <div class="reply-content"><p>${safe(c.body)}</p><div class="reply-meta"><time class="story-age" datetime="${new Date(c.created).toISOString()}">${elapsed(c.created,new Date())}</time>${c.mine?remove('replies',c.id):''}</div>
    </div>
@@ -424,7 +428,17 @@ const stories=(()=>{
     <button type="button" class="story-follow" aria-pressed="${!!post.following}" onclick="stories.toggle(this,'${key}','follow')">${post.following?'გამოწერილია':'გამოწერა'}</button>`
   }catch{target.textContent='პროფილი მიუწვდომელია'}
  }
- return {authorPreview,advice,call,mount,page:pageBody,compose,preview,async toggle(b,key,kind){
+ async function replyProfile(key){
+  modal('პროფილი','<div class="story-profile">იტვირთება…</div>')
+  const target=sheet.querySelector('.story-profile')
+  try{
+   const profile=await call('replies/'+key+'/profile')
+   if(!target.isConnected||!sheet.open)return
+   const face=profile.photo?'<img src="/api/replies/'+key+'/avatar" alt="">':safe(Array.from(profile.name)[0])
+   target.innerHTML='<div class="story-profile-face">'+face+'</div><h3>'+safe(profile.name)+'</h3>'
+  }catch{target.textContent='პროფილი მიუწვდომელია'}
+ }
+ return {replyProfile,authorPreview,advice,call,mount,page:pageBody,compose,preview,async toggle(b,key,kind){
   b.disabled=true
   try{
    const active=b.getAttribute('aria-pressed')!=='true'

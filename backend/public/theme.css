@@ -1509,3 +1509,7 @@ dialog:has(#pairForm)>.between>button.circle:focus-visible{outline:none;color:va
 #app main[data-page=search] .filter-field:nth-child(3){grid-column:1/-1}
 
 #app main:is([data-page=places],[data-page=search],[data-page=map],[data-page=nearby],[data-page=deals],[data-page=feed]) .filter-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+#app button.comment-face{padding:0;min-height:0;min-width:0;border:0;border-radius:50%;background:var(--soft);color:var(--rose);display:grid;place-items:center}
+#app .comment-copy{color:inherit}
+#firstProfile .profile-notice{display:block;color:var(--sub);line-height:1.5;text-align:center}

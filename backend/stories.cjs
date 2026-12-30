@@ -50,7 +50,7 @@ exports.routes=(api,db,fail,user,guard)=>api.register(async a=>{
    AND ($2<>'nearby' OR s.venue_id=ANY($5::uuid[])))
    SELECT feed.*,
     (SELECT json_agg(preview ORDER BY preview.likes DESC,preview.created DESC,preview.id)
-     FROM (SELECT c.id,c.body,c.created,${replyLikes} AS likes,
+     FROM (SELECT c.id,c.body,c.created,c.owner=$1 AS mine,${replyLikes} AS likes,
        CASE WHEN p.is_public OR c.owner=$1 THEN p.data->>'name' END AS name,
        coalesce((p.is_public OR c.owner=$1) AND octet_length(p.avatar)>0,false) AS photo
       FROM wamo.replies c LEFT JOIN wamo.profiles p ON p.owner=c.owner
@@ -128,6 +128,9 @@ exports.routes=(api,db,fail,user,guard)=>api.register(async a=>{
  a.post('/stories/:id/reply',async r=>ok(await rows(`INSERT INTO wamo.replies(owner,story,body)
   SELECT $1,s.id,$3 FROM wamo.stories s WHERE ${visible} AND s.id=$2 AND
   (SELECT count(*) FROM wamo.replies WHERE owner=$1 AND created>now()-interval '1 minute')<10 RETURNING id`,r.viewer,r.params.id,str(r.body?.body,500))))
+ a.get('/replies/:id/profile',async r=>ok(await rows(`SELECT p.data->>'name' AS name,coalesce(octet_length(p.avatar)>0,false) AS photo
+   FROM wamo.replies c JOIN wamo.stories s ON s.id=c.story JOIN wamo.profiles p ON p.owner=c.owner
+   WHERE c.id=$2 AND ${visible} AND p.is_public`,r.viewer,r.params.id)))
  a.get('/replies/:id/avatar',async(r,res)=>{
   const {avatar}=ok(await rows(`SELECT p.avatar FROM wamo.replies c
    JOIN wamo.stories s ON s.id=c.story JOIN wamo.profiles p ON p.owner=c.owner

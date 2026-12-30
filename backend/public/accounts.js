@@ -123,6 +123,7 @@ const accounts=(()=>{
   <option value="">${tr('მოგვიანებით','Skip for now','Позже')}</option>
   <option value="invite">${tr('მოწვევა','Invite my partner','Пригласить партнёра')}</option>
   <option value="accept">${tr('კოდის შეყვანა','I have a code','У меня есть код')}</option></select></span></label>`}
+  ${version===0?`<small class="profile-notice">${tr('შენი სახელი და ფოტო საჯარო იქნება. ხილვადობის შეცვლა პარამეტრებში შეგიძლია.','Your name and photo will be public. You can change this in Settings.','Имя и фото будут публичными. Видимость можно изменить в настройках.')}</small>`:''}
   <p role="alert"></p><button type="submit" class="cta">${dob?tr('შენახვა','Save changes','Сохранить'):tr('გაგრძელება','Continue','Продолжить')}${icon(dob?'check':'arrow-right')}</button></form>
   ${dob?btn(tr('გაუქმება','Cancel','Отмена'),'accounts.edit(false)'):btn(L.logout,'accounts.logout()')}</main>`
  }
