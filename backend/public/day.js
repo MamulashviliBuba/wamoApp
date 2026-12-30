@@ -2,7 +2,7 @@ function dayTime(start,offset){
  const [h,m]=(start||'10:00').split(':').map(Number),t=h*60+m+offset
  return [Math.floor(t/60)%24,t%60].map(n=>String(n).padStart(2,'0')).join(':')+(t>=1440?' +1':'')
 }
-function dayEditor(root,venues,initial,start,notify=()=>{},t=(ka,en)=>en){
+function dayEditor(root,venues,initial,start,notify=()=>{},t=(ka,en)=>en,hideTravel=false){
  const make=(parent,tag,text='')=>{
   const el=document.createElement(tag)
   el.textContent=text;parent.append(el);return el
@@ -25,7 +25,7 @@ function dayEditor(root,venues,initial,start,notify=()=>{},t=(ka,en)=>en){
    duration+=s.travel
    c.heading.textContent=(i+1)+'  ·  '+dayTime(start.value,duration)+' – '+dayTime(start.value,duration+s.minutes)
    duration+=s.minutes;cost+=s.budget||0;unknown||=s.budget===null
-   c.travel.parentElement.hidden=!i;c.travel.disabled=!i
+   c.travel.parentElement.hidden=hideTravel||!i;c.travel.disabled=!i
    c.up.disabled=!i;c.down.disabled=i===stops.length-1;c.remove.disabled=stops.length===1
   })
   plus.disabled=stops.length>=20
@@ -62,7 +62,7 @@ function dayEditor(root,venues,initial,start,notify=()=>{},t=(ka,en)=>en){
   q.oninput=()=>options(c.place.value)
   c.activity=field(t('რას გააკეთებთ?','What happens here?','Что запланировано?'),'textarea',s.activity)
   c.activity.required=true;c.activity.maxLength=3000;c.activity.rows=3
-  const grid=make(row,'div');grid.className='day-values'
+  const grid=make(row,'div');grid.className='day-values';if(hideTravel)grid.style.gridTemplateColumns='repeat(2,minmax(0,1fr))'
   c.travel=field(t('გზა (წთ)','Travel before (min)','Дорога (мин)'),'number',s.travel??0,grid)
   c.minutes=field(t('დრო (წთ)','Stay (min)','Время (мин)'),'number',s.minutes??60,grid)
   c.cost=field(t('ფასი ₾ / 2','Cost ₾ / 2','Цена ₾ / 2'),'number',s.budget,grid)

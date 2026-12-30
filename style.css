@@ -1,4 +1,4 @@
-@font-face{font-family:GeorgianMain;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap}
+@font-face{font-family:GeorgianMain;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;unicode-range:U+10A0-10FF,U+1C90-1CBF,U+2D00-2D2F}
 :root{--font-main:GeorgianMain,geo,Arial,sans-serif}
 @font-face{font-family:geo;src:url(assets/noto-sans-georgian-georgian-400-normal.woff2)}@font-face{font-family:geo;font-weight:600 900;src:url(assets/noto-sans-georgian-georgian-700-normal.woff2)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -25,8 +25,8 @@ dialog{width:min(100%,510px);margin:auto auto 0;background:var(--panel);color:va
 input::file-selector-button,option,code,pre,kbd{font-family:var(--font-main)}
 
 /* Match the visible center of GeorgianMain glyphs to adjacent icons. */
-@font-face{font-family:WamoCentered;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;ascent-override:100%;descent-override:16%;line-gap-override:0%}
-@font-face{font-family:WamoCenteredLatin;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;ascent-override:94%;descent-override:22%;line-gap-override:0%}
+@font-face{font-family:WamoCentered;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;ascent-override:100%;descent-override:16%;line-gap-override:0%;unicode-range:U+10A0-10FF,U+1C90-1CBF,U+2D00-2D2F}
+@font-face{font-family:WamoCenteredLatin;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;ascent-override:94%;descent-override:22%;line-gap-override:0%;unicode-range:U+10A0-10FF,U+1C90-1CBF,U+2D00-2D2F}
 :root{--font-control:WamoCenteredLatin,var(--font-main)}
 :root:lang(ka){--font-control:WamoCentered,var(--font-main)}
 :is(button,a,.badge,.pill,.cta,.icon-label,h2,small,.private-row,.row,.between):has(>svg){font-family:var(--font-control);align-items:center}

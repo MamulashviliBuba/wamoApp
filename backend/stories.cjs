@@ -65,6 +65,15 @@ exports.routes=(api,db,fail,user,guard)=>api.register(async a=>{
     created DESC,id LIMIT 13 OFFSET $4`,r.viewer,mode,String(q).slice(0,150),Math.max(0,Number(offset)|0),ids)
  }
  a.get('/stories',list)
+ a.get('/calendar/memories/:day',async r=>{
+  const {day}=r.params
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day.startsWith('0000')||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)fail(400,'Invalid day')
+  return rows(`SELECT s.id,s.body,s.photo IS NOT NULL AS photo FROM wamo.stories s
+   WHERE ${visible} AND (s.owner=$1 OR s.audience='pair')
+   AND s.created >= ($2::date::timestamp AT TIME ZONE 'Asia/Tbilisi')
+   AND s.created < (($2::date+1)::timestamp AT TIME ZONE 'Asia/Tbilisi')
+   ORDER BY s.created,s.id`,r.viewer,day)
+ })
  a.post('/stories/nearby',list)
  for(const kind of ['save','follow']){
   const follow=kind==='follow',table=follow?'story_follows':'story_saves',column=follow?'author':'story'

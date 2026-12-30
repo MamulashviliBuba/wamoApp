@@ -21,7 +21,7 @@ test('Directory privacy, lifecycle, offer validity and isolation',async()=>{
   assert.deepEqual((await app.inject('/api/categories')).json(),categories)
   assert.deepEqual((await app.inject('/api/moods')).json(),moods)
   const sort_metrics={popularity_count:25,rating:4.5,price_for_two:80,latitude:41.7,longitude:44.8}
-  const venue={name:randomUUID(),city:'თბილისი',address:'Test',category:'Cafe',main_category:categories[0].name,subcategory:categories[0].subcategories[0],mood_tags:[moods[8].name],sort_metrics,source:'https://example.org',outreach:'uncontacted'}
+  const venue={environment:'indoor',hours:'24/7',weather_suitability:['sun','wind'],name:randomUUID(),city:'თბილისი',address:'Test',category:'Cafe',main_category:categories[0].name,subcategory:categories[0].subcategories[0],mood_tags:[moods[8].name],sort_metrics,source:'https://example.org',outreach:'uncontacted'}
   assert.equal((await req('POST',root,{...venue,subcategory:categories[1].subcategories[0]})).statusCode,400)
   assert.equal((await req('POST',root,{...venue,main_category:'unknown'})).statusCode,400)
   assert.equal((await req('POST',root,{...venue,mood_tags:['unknown']})).statusCode,400)
@@ -32,6 +32,9 @@ test('Directory privacy, lifecycle, offer validity and isolation',async()=>{
   assert.equal((await req('POST',root,{...legacy,subcategory})).statusCode,400)
   assert.equal((await req('POST',root,{...venue,sort_metrics:undefined})).statusCode,400)
   assert.equal((await req('POST',root,{...venue,sort_metrics:{...sort_metrics,latitude:null,longitude:null}})).statusCode,400)
+  assert.equal((await req('POST',root,{...venue,environment:'invalid'})).statusCode,400)
+  for(const hours of [undefined,'','25:00-26:00'])assert.equal((await req('POST',root,{...venue,hours})).statusCode,400)
+  assert.equal((await req('POST',root,{...venue,weather_suitability:['bad']})).statusCode,400)
   const {id}=(await req('POST',root,venue)).json()
   assert.ok(id)
   const publicPath='/api/venues/'+id,edit=root+'/'+id
@@ -40,6 +43,19 @@ test('Directory privacy, lifecycle, offer validity and isolation',async()=>{
   venue.published=true;venue.outreach='declined'
   assert.equal((await req('PUT',edit,venue)).statusCode,200)
   const read=async()=> (await app.inject(publicPath)).json()
+  assert.equal((await req('PUT',edit,{...venue,included_items:'  Tea  \r\n\n Fruit ',bring_items:'Towel'})).statusCode,200)
+  assert.equal((await read()).included_items,'Tea\nFruit')
+  assert.equal((await req('GET',root)).json().find(v=>v.id===id).bring_items,'Towel')
+  await req('PUT',edit,{...venue,bring_items:''})
+  assert.equal((await read()).bring_items,'')
+  assert.equal((await req('PUT',edit,{...venue,included_items:'a'.repeat(4001)})).statusCode,400)
+  assert.equal((await req('PUT',edit,{...venue,bring_items:['invalid']})).statusCode,400)
+  assert.equal((await app.inject({method:'POST',url:edit+'/gallery',payload:{photo:'abc'}})).statusCode,401)
+  assert.equal((await req('POST',edit+'/gallery',{photo:'abc'})).statusCode,400)
+  assert.equal((await read()).included_items,'Tea\nFruit')
+  assert.equal((await read()).open_now,true)
+  assert(!('weather_suitability' in await read()))
+  assert.deepEqual((await req('GET',root)).json().find(v=>v.id===id).weather_suitability,['sun','wind'])
   assert.equal((await read()).partner,false)
   assert.equal((await read()).main_category,main_category)
   assert.equal((await read()).subcategory,subcategory)

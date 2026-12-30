@@ -36,6 +36,14 @@ async function setup(){
  if(run('pg_ctl',['-D',data,'status'],true)!==0)run('pg_ctl',['-D',data,'-l',file('postgres.log'),'-w','start'])
  const owner=pool('owner','postgres')
  try{
+  // A running PostgreSQL process may still be recovering after a restart.
+  for(let attempt=0;;attempt++){
+   try{await owner.query('SELECT 1');break}
+   catch(err){
+    if(err.code!=='57P03'||attempt>=40)throw err
+    await new Promise(resolve=>setTimeout(resolve,250))
+   }
+  }
   if(!(await owner.query("select 1 from pg_roles where rolname='wamo_app'")).rowCount){
    if(!/^[a-f0-9]{64}$/.test(credentials.app))throw Error('Invalid local configuration')
    await owner.query("CREATE ROLE wamo_app LOGIN PASSWORD '"+credentials.app+"'")
@@ -44,8 +52,11 @@ async function setup(){
  }finally{await owner.end()}
  await migrate(pool('owner'))
 }
-async function migrate(db,cloud=false){
+async function migrate(migrationPool,cloud=false){
+ // The advisory lock and every migration must share one transaction and connection.
+ let db
  try{
+  db=await migrationPool.connect()
   await db.query('BEGIN')
   await db.query('SELECT pg_advisory_xact_lock(55438)')
   if(cloud){
@@ -59,7 +70,10 @@ async function migrate(db,cloud=false){
    await db.query('insert into wamo_versions(name) values($1)',[n])
   }
   await db.query('COMMIT')
- }catch(e){await db.query('ROLLBACK');throw e}finally{await db.end()}
+ }catch(e){
+  if(db)await db.query('ROLLBACK')
+  throw e
+ }finally{db?.release();await migrationPool.end()}
 }
 module.exports={pool,setup,migrate,adminKey:()=>fs.readFileSync(file('admin-key.txt'),'utf8').trim()}
 if(require.main===module){

@@ -17,11 +17,13 @@ function loadDemo(){
  if(!['dark','light'].includes(d.theme))d.theme='dark'
  return d
 }
-const routesCache=new Map(),tabPaths=new Map()
+const routesCache=new Map()
 let currentPath='',routeY=0,owner=''
 history.scrollRestoration='manual'
 function restoreRoute(){
- if(currentPath)routesCache.set(currentPath,{filters,y:scrollY,owner})
+ // Keep drill-down history only until the user starts a fresh section.
+ if(tabs.some(([tab])=>tab===page)&&page!==owner)routesCache.clear()
+ else if(currentPath)routesCache.set(currentPath,{filters,y:scrollY,owner})
  currentPath=location.hash
  const prior=routesCache.get(currentPath)
  filters=prior?.filters||{}
@@ -31,16 +33,15 @@ function restoreRoute(){
  else if(['ai-planner','assistant','random','map','deals'].includes(page))owner='search'
  else if(['settings','archive','couple','subscription','favorites','games','admin','business-panel'].includes(page))owner='profile'
  else if(!owner)owner='home'
- tabPaths.set(owner,currentPath)
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('nav a')
- if(!el||e.ctrlKey||e.metaKey)return
+ if(!el||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
  e.preventDefault()
- const tab=el.hash.slice(1)
- if(tab===owner){routesCache.delete(el.hash);if(location.hash===el.hash){filters={};render(false);scrollTo(0,0);return}}
- const target=tab===owner?el.hash:tabPaths.get(tab)||el.hash
- owner=tab;location.hash=target
+ routesCache.clear()
+ currentPath=''
+ if(location.hash===el.hash)render()
+ else location.hash=el.hash
 })
 sheetSwipe()
 function sheetSwipe(){
@@ -49,7 +50,7 @@ function sheetSwipe(){
  document.addEventListener('touchend',e=>{
  if(!start)return
  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
- if(dx<-70&&Math.abs(dy)<50&&e.target.closest('aside'))toggleMenu(false)
+ if(dx<-70&&Math.abs(dy)<50&&e.target.closest('aside,.drawer-panel'))toggleMenu(false)
  if(dy>100&&e.target.closest('dialog h2'))sheet.close()
  },{passive:true})
 }

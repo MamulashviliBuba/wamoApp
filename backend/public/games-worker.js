@@ -1,5 +1,5 @@
-const version='wamo-offline-games-1'
-const files=['/offline/','/offline/play.js','/games.js','/style.css','/design.css','/assets/fonts/georgianMain.ttf']
+const version='wamo-offline-games-2'
+const files=['/offline/','/offline/play.js','/games.js','/selects.css','/selects.js','/style.css','/design.css','/assets/fonts/georgianMain.ttf']
 self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(files))))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',event=>{

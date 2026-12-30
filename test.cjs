@@ -2,7 +2,7 @@ const {chromium}=require('playwright-core'),{pathToFileURL}=require('url'),path=
 ;(async()=>{
 const browser=await chromium.launch({channel:'chrome',headless:true})
 try{
-const p=await browser.newPage({viewport:{width:375,height:667},offline:true})
+const p=await browser.newPage({viewport:{width:375,height:667},offline:true,locale:'ka-GE'})
 let errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 p.on('requestfailed',r=>errors.push(r.url()))
@@ -44,7 +44,7 @@ if(route==='date')route='date/1'
 await p.evaluate(r=>{history.replaceState(null,'','#'+r);render()},route)
 const bad=await p.evaluate(()=>[document.body.scrollWidth>innerWidth,...[...document.images].filter(x=>x.complete&&!x.naturalWidth).map(x=>x.src)])
 if(bad[0]||bad.length>1)errors.push([width,route,bad])
-if(width===375&&['places','date/1','home','onboarding','profile'].includes(route))await p.screenshot({path:'checks/'+route.split('/')[0]+'.png'})
+if(process.env.UPDATE_SCREENSHOTS&&width===375&&['places','date/1','home','onboarding','profile'].includes(route))await p.screenshot({path:'checks/'+route.split('/')[0]+'.png'})
 }}
 await p.goto(base+'#date/1')
 await p.locator('.cover button').nth(1).click({timeout:3000})

@@ -21,6 +21,14 @@ test('Story visibility, pair separation, photos, reactions, moderation and sugge
    const made=await call(a,'stories',{audience,body:'Sample '+audience,photo})
    assert.equal(made.statusCode,200,made.body)
    const path='stories/'+made.json().id
+   const {rows:[{day}]}=await db.query("SELECT to_char(created AT TIME ZONE 'Asia/Tbilisi','YYYY-MM-DD') AS day FROM wamo.stories WHERE id=$1",[made.json().id])
+   for(const viewer of [a,b,stranger]){
+    const memories=await call(viewer,'calendar/memories/'+day)
+    assert.equal(memories.statusCode,200,memories.body)
+    assert.equal(memories.json().some(x=>x.id===made.json().id&&x.photo),viewer===a||(viewer===b&&audience==='pair'))
+   }
+   assert.deepEqual((await call(a,'calendar/memories/2000-01-01')).json(),[])
+   assert.equal((await call(a,'calendar/memories/2026-02-30')).statusCode,400)
    for(const kind of ['save','follow']){
     const response=await call(b,path+'/'+kind,{active:true})
     assert.equal(response.statusCode,audience==='public'?200:404,response.body)

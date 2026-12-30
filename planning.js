@@ -5,16 +5,20 @@ function schedule(i=0,booking=false,index=-1){
  const x=db.dates[index]||{}
  modal(booking?'ჯავშნის მონახაზი':'ჩემი პაემნები',(booking?'<p>დემო · ბიზნესი ჯავშანს არ მიიღებს.</p>':'')+form(options('id',i)+input('when','თარიღი და დრო','datetime-local',x.when||((filters.day||today())+'T18:00'))+input('note','შენიშვნა','text',x.note,false)+selectField('reminder',['შეხსენება · დემო','15 min','1 h','24 h'],x.reminder),'plan:'+index,'კალენდარში დამატება'))
 }
-function month(calendarDates=db.dates){
- const date=new Date((filters.day||today())+'T12:00'),y=date.getFullYear(),m=date.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7
+function month(calendarDates=db.dates,dayMenu=false,compact=false){
+ if(dayMenu)filters.view=0
+ const date=new Date(((dayMenu&&filters.monthStart)||filters.day||today())+'T12:00'),y=date.getFullYear(),m=date.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7
  const start=filters.view===1?date.getDate()-(date.getDay()+6)%7:1-offset
  const count=filters.view===1?7:offset+new Date(y,m+1,0).getDate()
- return chips('view',['თვე','კვირა','დღის გეგმა'])+(filters.view===2?'':box(`<div class="between">${btn(icon('chevron-left'),'shiftMonth(-1)')}<b>${db.lang?date.toLocaleDateString(document.documentElement.lang,{month:'long',year:'numeric'}):'იანვარი თებერვალი მარტი აპრილი მაისი ივნისი ივლისი აგვისტო სექტემბერი ოქტომბერი ნოემბერი დეკემბერი'.split(' ')[m]+' '+y}</b>${btn(icon('chevron-right'),'shiftMonth(1)')}</div><div class="week">`+
+ const heading=compact?'':dayMenu?'<h1>'+tr('შენი კალენდარი','Your calendar','Твой календарь')+'</h1>':chips('view',['თვე','კვირა','დღის გეგმა'])
+ return heading+(!dayMenu&&filters.view===2?'':box(`<div class="between">${btn(icon('chevron-left'),dayMenu?'liveWamo.browseMonth(-1)':'shiftMonth(-1)')}<b>${db.lang?date.toLocaleDateString(document.documentElement.lang,{month:'long',year:'numeric'}):'<span>'+'იანვარი თებერვალი მარტი აპრილი მაისი ივნისი ივლისი აგვისტო სექტემბერი ოქტომბერი ნოემბერი დეკემბერი'.split(' ')[m]+'</span> '+y}</b>${btn(icon('chevron-right'),dayMenu?'liveWamo.browseMonth(1)':'shiftMonth(1)')}</div><div class="week">`+
  Array.from({length:7},(_,i)=>`<small>${!db.lang?['ორ','სა','ოთ','ხუ','პა','შა','კვ'][i]:new Date(2024,0,i+1).toLocaleDateString(document.documentElement.lang,{weekday:'narrow'})}</small>`).join('')+
  Array.from({length:count},(_,j)=>{
  let d=new Date(y,m,start+j,12),day=stamp(d).slice(0,10)
- return start+j<1&&filters.view!==1?'<span></span>':btn(d.getDate(),`filters.day='${day}';render(false)`,(day===(filters.day||today())?'on ':'')+(calendarDates.some(x=>x.when.startsWith(day))?'marked':''))
- }).join('')+'</div>')+btn('დღეს','filters.day=today();render(false)')+btn('ყველა','filters.day=null;render(false)'))
+ if(start+j<1&&filters.view!==1)return '<span></span>'
+ const marked=calendarDates.some(x=>x.when.startsWith(day))
+ return `<button class="${marked?'marked':''}" aria-label="${day}" aria-pressed="${filters.day===day}" ${day===today()?'aria-current="date"':''} onclick="filters.day='${day}';${dayMenu?"go('calendar/"+day+"')":'render(false)'}">${d.getDate()}</button>`
+ }).join('')+'</div>')+(compact?'':btn('დღეს',dayMenu?'liveWamo.browseMonth(0)':'filters.day=today();render(false)'))+ (dayMenu?'':btn('ყველა','filters.day=null;render(false)')))
 }
 function shiftMonth(n){
  const d=new Date((filters.day||today())+'T12:00')

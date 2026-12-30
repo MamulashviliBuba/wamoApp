@@ -6,3 +6,8 @@
 4. Decide with partners how packages, availability, expiration, cancellation, attribution and redemption should work. Prices and packages in this prototype are examples.
 5. Design authenticated accounts, invitation consent, access control, secure uploads, privacy enforcement, reporting, backups and data deletion before handling personal information. Add real map, messaging, booking, notification and calendar providers only after user consent. Validate all discounts server-side. Payments, subscriptions and an optional AI provider require separate decisions.
 
+
+## Profile redesign reminder
+
+- Revisit personalized suggestions from favorites and optional partner preferences before designing Profile. Keep transport preferences optional and outside Random Date.
+- Revisit seasonal recommendations with seasonal listings. Expand the existing categories additively, including mood mappings, icons, average visit times and complementary pairs.

@@ -23,3 +23,11 @@
 .mood-option input[type=checkbox]{flex:none;width:18px;height:18px;margin:4px 0 0}
 .mood-option span,.mood-option small{display:block}
 .mood-option b{color:#fcf8fa}
+
+.gallery-admin{border:1px solid #8885;padding:12px;border-radius:14px;margin:12px 0}
+.gallery-admin summary{cursor:pointer;font-weight:600}
+#galleryGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;margin:10px 0;max-height:300px;overflow:auto}
+#galleryGrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+#galleryGrid button{width:100%;font-size:12px;padding:5px}
+
+.weather-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}

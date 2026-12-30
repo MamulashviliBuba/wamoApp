@@ -1,0 +1,62 @@
+@font-face{font-family:WamoSelect;src:url("assets/fonts/georgianMain.ttf") format("truetype");font-display:swap;ascent-override:110%;descent-override:7%;line-gap-override:0%;unicode-range:U+10A0-10FF,U+1C90-1CBF,U+2D00-2D2F}
+:root{
+ --pick-pink:var(--rose,#ff8ca8);
+ --pick-edge:color-mix(in srgb,var(--pick-pink) 20%,var(--line,#39353e));
+ --pick-type:400 16px/1.4 WamoSelect,geo,system-ui,sans-serif;
+ --pick-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23ff8ca8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+html.light{--pick-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23b43763' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+html body select:not([multiple]):not([size]){
+ appearance:none;box-sizing:border-box;min-width:0;max-width:100%;min-height:48px;cursor:pointer;
+ border:1px solid var(--line,#39353e);border-radius:15px;padding:9px 38px 9px 13px;
+ background:var(--raised,#26232d) var(--pick-down) no-repeat right 12px center;
+ color:var(--ink,#f2edf1);font:var(--pick-type);white-space:nowrap;text-overflow:ellipsis;
+ transition:border-color .18s ease
+}
+html body select:not([multiple]):not([size]):focus,#firstProfile .setup-field select:focus{border-color:var(--pick-pink);outline:none}
+html body select:disabled{cursor:not-allowed;opacity:.6}
+#firstProfile .setup-field select{padding-right:38px;background-image:var(--pick-down);background-repeat:no-repeat;background-position:right 12px center}
+#customDay select,.refine select,#firstProfile .setup-field select{font:var(--pick-type)}
+.refine select{padding-right:34px}
+select option{background:var(--panel,#1d1b22);color:var(--ink,#f2edf1)}
+.wamo-options{
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;padding:5px;overflow:auto;overscroll-behavior:contain;
+ border-radius:16px;background:var(--panel,#1d1b22);border:1px solid var(--pick-edge);box-shadow:0 8px 20px #0003
+}
+.wamo-options [role=option]{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 10px;text-align:center;
+ border-radius:11px;font:var(--pick-type);font-size:15px;color:var(--ink,#f2edf1);cursor:pointer;overflow-wrap:anywhere
+}
+.wamo-options [aria-selected=true],.wamo-options [role=option]:hover{color:var(--pick-pink);background:var(--soft,#ff8ca81c)}
+.wamo-options [aria-selected=true]::after{content:"";width:12px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg);flex:none}
+.wamo-options [aria-disabled=true]{opacity:.5;cursor:default}
+@supports (appearance:base-select) and selector(select::picker(select)){
+ html body select:not([multiple]):not([size]),select::picker(select){appearance:base-select}
+ html body select:not([multiple]):not([size]){display:flex;align-items:center;overflow:hidden;background-image:none;padding-right:13px}
+ #firstProfile .setup-field select{background-image:none;padding-right:13px}
+ select::picker-icon{content:"";display:block;background:var(--pick-down) center no-repeat;width:18px;height:18px;flex:none;margin-left:auto;transition:transform .18s ease}
+ html body select:not([multiple]):not([size]):open,#firstProfile .setup-field select:open{border-color:var(--pick-pink);outline:none}
+ select:open::picker-icon{transform:rotate(180deg)}
+ select::picker(select){
+  margin-block:5px;box-sizing:border-box;min-width:anchor-size(width);width:anchor-size(width);max-height:min(300px,45dvh);
+  padding:5px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--sub,#b6aab5) transparent;
+  border-radius:16px;background:var(--panel,#1d1b22);border:1px solid var(--pick-edge);box-shadow:0 8px 20px #0003
+ }
+ select option{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 10px;text-align:center;
+  border-radius:11px;font:var(--pick-type);font-size:15px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+ select option::checkmark{display:none}
+ select option:checked::after{content:"";width:12px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg);flex:none}
+ select option:is(:checked,:hover,:focus-visible){color:var(--pick-pink);background:var(--soft,#ff8ca81c)}
+ select option:focus-visible{outline:1px solid var(--pick-pink);outline-offset:-2px}
+ select option:disabled{opacity:.5;cursor:default}
+}
+
+html body select:is([name=city],[data-field=city],[name=venue_id]):not([multiple]):not([size]){
+ padding-left:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='%23ec7898' stroke-width='2'%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E"),var(--pick-down);
+ background-position:left 12px center,right 12px center;background-repeat:no-repeat
+}
+@supports (appearance:base-select) and selector(select::picker(select)){
+ html body select:is([name=city],[data-field=city],[name=venue_id]):not([multiple]):not([size]){--pick-down:none}
+ select:is([name=city],[data-field=city],[name=venue_id])::picker-icon{background:none;border:solid var(--pick-pink);border-width:0 2px 2px 0;width:8px;height:8px;transform:translateY(-2px) rotate(45deg);margin-right:5px}
+ select:is([name=city],[data-field=city],[name=venue_id]):open::picker-icon{transform:translateY(2px) rotate(225deg)}
+}

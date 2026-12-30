@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wamo · Date studio</title><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/day.css"><link rel="stylesheet" href="/plans.css"><body>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wamo · Date studio</title><link rel="stylesheet" href="/catalog.css"><link rel="stylesheet" href="/day.css"><link rel="stylesheet" href="/plans.css"><link rel="stylesheet" href="/selects.css"><script defer src="/selects.js"></script><body>
 <header><img src="/assets/logo.svg" alt="Wamo"><b>Date studio</b><a href="/">View directory ↗</a></header>
 <h1>Plan a date</h1>
 <form id="auth"><label>Admin key<input name="key" type="password" required autocomplete="off"></label><button class="accent">Unlock</button></form>
@@ -18,9 +18,32 @@
 <button type="button" class="remove">Remove photo</button>
 <button type="button" class="stock">Use preset</button>
 <output></output></aside><section><h2>Venue details</h2>
+<details class="gallery-admin"><summary>Additional photos <span id="galleryCount"></span></summary>
+<label>Add photos to gallery<input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<small>The cover appears first. Save the venue to apply changes.</small>
+<div id="galleryGrid"></div><output id="galleryNote"></output></details>
 <label>Name<input name="name" required maxlength="150"></label>
 <label>City<input name="city" required maxlength="100"></label>
-<label>სამუშაო საათები<input name="hours" maxlength="300"></label>
+<label>სამუშაო საათები<input name="hours" required maxlength="300" placeholder="09:00-22:00" aria-describedby="hoursHelp hoursCheck"></label>
+<small id="hoursHelp">Tbilisi time · Enter 09:00-22:00 for every day or 24/7. Weekly example: Mon-Fri 09:00-22:00; Sat 10:00-01:00; Sun closed. Separate split shifts with a comma.</small>
+<p id="hoursCheck" role="status"></p>
+<fieldset class="mood-picker"><legend>ამინდი · მხოლოდ ადმინისტრატორისთვის</legend>
+
+<fieldset><legend>სივრცე</legend><div class="weather-options">
+<label class="mood-option"><input type="checkbox" name="space" value="indoor">დახურული</label>
+<label class="mood-option"><input type="checkbox" name="space" value="outdoor">ღია ცის ქვეშ</label>
+</div><small>ორივე სივრცისთვის მონიშნე ორივე ვარიანტი.</small></fieldset>
+<label class="mood-option"><input type="checkbox" name="birthday_suitable">შესაფერისია დაბადების დღისთვის</label>
+<small>რომელ ამინდშია ადგილი შესაფერისი? მონიშნე ყველა შესაბამისი ვარიანტი.</small>
+<div class="weather-options">
+<label class="mood-option"><input type="checkbox" name="weather_suitability" value="rain">წვიმა</label>
+<label class="mood-option"><input type="checkbox" name="weather_suitability" value="sun">მზე</label>
+<label class="mood-option"><input type="checkbox" name="weather_suitability" value="wind">ქარი</label>
+<label class="mood-option"><input type="checkbox" name="weather_suitability" value="snow">თოვლი</label>
+</div></fieldset>
+<label>რა შედის<textarea name="included_items" rows="4" maxlength="4000" placeholder="თითოეული პუნქტი ჩაწერე ახალ ხაზზე"></textarea></label>
+<label>რა წაიღოთ<textarea name="bring_items" rows="3" maxlength="4000" placeholder="თითოეული პუნქტი ჩაწერე ახალ ხაზზე"></textarea></label>
+<small>თითო ხაზზე ერთი პუნქტი. მონიშვნის ნიშნები ავტომატურად დაემატება. ცარიელი სექცია არ გამოჩნდება.</small>
 <label>საჯარო ტელეფონის ნომერი<input name="phone" type="tel" maxlength="40"></label>
 <label>Address<input name="address" required maxlength="300"></label>
 <input type="hidden" name="category">
@@ -66,6 +89,8 @@
 <button type="button" class="stock">Use preset</button>
 <output></output><div id="routePreview"></div></aside><section><h2>Date details</h2>
 
+<label><input type="checkbox" name="incognito"> ინკოგნიტო პაემანი</label>
+<small>საჯაროდ ჩანს სათაური, აღწერა, განწყობა, სირთულე და საჭირო ნივთები. საიდუმლო მისამართები მხოლოდ პროგრამის ეტაპებში მიუთითე. გამოიყენე ადგილები, სადაც ჯავშანი საჭირო არ არის.</small>
 <label>Title<input required name="title" maxlength="150"></label>
 <label>Plan for two<textarea required name="description" rows="6" maxlength="3000"></textarea></label>
 <label>Mood or theme<input name="mood" maxlength="80" placeholder="Romantic, outdoors, food…"></label>
@@ -80,4 +105,4 @@
 <label><input type="checkbox" name="published"> Publish when all places are visible</label>
 <p>Save unchecked to keep a draft. This is an editorial suggestion, not an offer. Discounts require separate approval.</p>
 <button class="accent">Save date</button></section></form>
-<h2>Dates</h2><div id="ideas"></div><h2>Place library</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/day.js"></script><script src="/manage.js"></script><script src="/plans.js"></script><script src="/review.js"></script></body></html>
+<h2>Dates</h2><div id="ideas"></div><h2>Place library</h2><div id="list"></div><details id="archive"><summary>Removed entries</summary><div id="removed"></div></details></main><script src="/day.js"></script><script src="/hours.js"></script><script src="/manage.js"></script><script src="/plans.js"></script><script src="/review.js"></script></body></html>

@@ -47,18 +47,40 @@ function navigation(desktop=false){
  const item=([p,i,t,e,r])=>link(p,icon(i)+(e?tr(t,e,r):t),active===p?'on':'')
  return desktop?`<aside id="main-menu" hidden>${link('home','<img src="assets/logo.svg" alt=""><div>წამო<small>${safe(db.name)} · DEMO</small></div>','brand')}${tabs.filter(x=>x[0]!=='places').map(item).join('')}<h2 class="eyebrow">　ძიება</h2>${explore.map(item).join('')}${drawerItem('games','gamepad-2','თამაშები')}${drawerItem('settings','settings','პარამეტრები')}${drawerItem('business-panel','store','ბიზნეს პანელი')}${drawerItem('admin','shield','ადმინ პანელი')}${box('<div class="display" style="font-size:23px">იპოვე პაემანი.<br>მიიღე ფასდაკლება.</div>'+link('deals','შეთავაზებები','cta'))}</aside>`:`<nav>${tabs.filter(([p])=>!onlineCatalog||!['search','calendar'].includes(p)).map(item).join('')}</nav>`
 }
-function toggleMenu(open=$('#main-menu').hidden){
+function toggleMenu(open){
  const menu=$('#main-menu'),button=$('[aria-controls="main-menu"]')
+ if(!menu||!button)return
+ if(menu instanceof HTMLDialogElement){
+  open??=!menu.open
+  if(open&&!menu.open){
+   menu.oncancel=e=>{e.preventDefault();toggleMenu(false)}
+   menu.onclose=()=>button.setAttribute('aria-expanded','false')
+   menu.showModal()
+   menu.firstElementChild.scrollTop=0
+   button.setAttribute('aria-expanded','true')
+  }else if(!open&&menu.open&&!menu.classList.contains('leaving')){
+   menu.classList.add('leaving')
+   const finish=()=>{menu.classList.remove('leaving');menu.close()}
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish()
+   else setTimeout(finish,185)
+  }
+  return
+ }
+ open??=menu.hidden
  menu.hidden=!open;if(open)menu.querySelector("a").focus()
  button.setAttribute('aria-expanded',String(open))
 }
 document.addEventListener('click',e=>{
  const menu=$('#main-menu'),button=$('[aria-controls="main-menu"]')
+ if(menu instanceof HTMLDialogElement){
+  if(menu.open&&(e.target===menu||e.target.closest('#main-menu a')))toggleMenu(false)
+  return
+ }
  if(menu&&!menu.hidden&&(e.target.closest('#main-menu a')||(!menu.contains(e.target)&&!button.contains(e.target))))toggleMenu(false)
 })
 document.addEventListener('keydown',e=>{
  const menu=$('#main-menu')
- if(e.key==='Escape'&&menu&&!menu.hidden){toggleMenu(false);$('[aria-controls="main-menu"]').focus()}
+ if(e.key==='Escape'&&menu&&!(menu instanceof HTMLDialogElement)&&!menu.hidden){toggleMenu(false);$('[aria-controls="main-menu"]').focus()}
 })
 function toggle(key,i){let a=db[key];if(a.includes(i))a.splice(a.indexOf(i),1);else a.push(i);save();if(page==='random'&&key==='saved'){toast(a.includes(i)?'♥':'♡');return}render(false)}
 function card(d,venue=false){return '<div class="tile">'+link((venue?'business/':'date/')+d.id,`${pic(d.img)}${badge(d)}<article><b>${venue?d.venue:d.title}</b><small>★ ${d.rating} · ${d.address}</small><strong>₾${d.price}</strong> <del>₾${d.old}</del></article>`,'card')+heart(d)+'</div>'}

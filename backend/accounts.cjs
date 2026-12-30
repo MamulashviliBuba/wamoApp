@@ -164,4 +164,5 @@ module.exports=function accounts(api,db,fail,request=fetch,cloud=true){
     await db.query('UPDATE wamo.profiles SET data=data || $2::jsonb,dob=$3,age=NULL,avatar=CASE WHEN $5 THEN $4 ELSE avatar END,version=version+1,updated_at=now() WHERE owner=$1 AND version=$6 RETURNING version,share_id,is_public,extract(year FROM age(current_date,dob))::int AS age',[...args,photo!==undefined,version])
   return result.rows[0]||fail(409,'Reload to see newer changes')
  })
+ return {user,guard}
 }

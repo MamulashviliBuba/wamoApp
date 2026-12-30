@@ -30,6 +30,72 @@ function restore(row,type){
  })
  $('removed').append(card)
 }
+async function photoData(selected){
+   if(selected.size>20000000||!['image/jpeg','image/png','image/webp'].includes(selected.type))throw Error()
+   const bitmap=await createImageBitmap(selected)
+   const c=document.createElement('canvas'),scale=Math.min(1,960/Math.max(bitmap.width,bitmap.height))
+   c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale))
+   c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close()
+   const data=c.toDataURL('image/jpeg',.8)
+   if(data.length>800000)throw Error()
+   return data
+}
+function setupGallery(form,v){
+ const input=$('galleryFiles'),grid=$('galleryGrid'),note=$('galleryNote')
+ const pending=[],removed=[],urls=new Set()
+ const session=form.session
+ form.clearGallery?.()
+ form.clearGallery=()=>urls.forEach(url=>URL.revokeObjectURL(url))
+ grid.replaceChildren();note.textContent=''
+ input.closest('details').open=false
+ const count=()=>{$('galleryCount').textContent='('+grid.childElementCount+')'}
+ function tile(source,id){
+  const item=document.createElement('div'),img=document.createElement('img')
+  img.alt='Gallery photo';item.append(img);grid.append(item)
+  function show(blob){
+   if(!item.isConnected||session!==form.session)return
+   img.src=URL.createObjectURL(blob);urls.add(img.src)
+  }
+  if(id)fetch('/api/admin/venues/'+v.id+'/gallery/'+id,{headers:{Authorization:'Bearer '+key}})
+   .then(r=>{if(!r.ok)throw Error();return r.blob()}).then(show).catch(()=>{img.alt='Preview unavailable'})
+  else show(source)
+  add(item,'button','Remove',()=>{
+   if(id)removed.push(id)
+   else pending.splice(pending.indexOf(source),1)
+   URL.revokeObjectURL(img.src);item.remove();count()
+  })
+  item.querySelector('button').type='button'
+ }
+ for(const id of v.gallery||[])tile(null,id)
+ count()
+ input.onchange=()=>{
+  for(const file of input.files){
+   if(file.size>20000000||!['image/jpeg','image/png','image/webp'].includes(file.type)){note.textContent='Skipped an unsupported file. Choose JPG, PNG or WebP under 20 MB.';continue}
+   pending.push(file);tile(file)
+  }
+  input.value='';count()
+ }
+ form.saveGallery=async venueId=>{
+  const path='venues/'+venueId+'/gallery'
+  const total=pending.length
+  input.disabled=true;grid.inert=true
+  try{
+   while(pending.length){
+    note.textContent='Uploading '+(total-pending.length+1)+' of '+total
+    const data=await photoData(pending[0])
+    const saved=await call(path,'POST',{photo:data.split(',')[1]})
+    pending.shift()
+    const item=grid.children[grid.childElementCount-pending.length-1]
+    item.querySelector('button').onclick=()=>{removed.push(saved.id);item.remove();count()}
+   }
+   while(removed.length){await call(path+'/'+removed[0],'DELETE');removed.shift()}
+   note.textContent=''
+  }catch(err){
+   note.textContent='Gallery incomplete. '+(pending[0]?.name||'')+' '+err.message
+   throw Error('Venue saved. Check the remaining gallery photos and save again.')
+  }finally{input.disabled=false;grid.inert=false}
+ }
+}
 function preview(form,row){
  const box=form.querySelector('.preview'),find=s=>box.querySelector(s),f=form.elements
  const file=find('input'),img=find('img'),save=form.querySelector('.accent'),note=find('output')
@@ -61,13 +127,7 @@ function preview(form,row){
   save.disabled=true
   note.textContent='Preparing photo…'
   try{
-   if(selected.size>20000000||!['image/jpeg','image/png','image/webp'].includes(selected.type))throw Error()
-   const bitmap=await createImageBitmap(selected)
-   const c=document.createElement('canvas'),scale=Math.min(1,960/Math.max(bitmap.width,bitmap.height))
-   c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale))
-   c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close()
-   const data=c.toDataURL('image/jpeg',.8)
-   if(data.length>800000)throw Error()
+   const data=await photoData(selected)
    if(ticket===version&&session===form.session)choose(data.split(',')[1],data)
   }catch{
    if(ticket===version&&session===form.session){file.value='';note.textContent='Photo unchanged. Try a smaller JPG, PNG or WebP under 20 MB.';save.disabled=false}
@@ -111,15 +171,31 @@ function edit(v={},offer=false){
  form.reset()
  if(offer)$('offerTitle').textContent=v.name
  else{
-  for(const n of ['name','address','category','city','source','agreement','outreach','phone','hours','popularity_count','rating','price_for_two','latitude','longitude'])form.elements[n].value=v[n]??(n==='outreach'?'uncontacted':'')
+  for(const n of ['name','address','category','city','source','agreement','outreach','phone','hours','included_items','bring_items','popularity_count','rating','price_for_two','latitude','longitude'])form.elements[n].value=v[n]??(n==='outreach'?'uncontacted':'')
   form.elements.main_category.replaceChildren(new Option('Choose a main category',''),...categories.map(c=>new Option(c.name,c.name)))
   form.elements.main_category.value=v.main_category||''
   subcategories(v.subcategory||'')
   moodFields(v.mood_tags||[])
+  form.elements.birthday_suitable.checked=!!v.birthday_suitable
+  for(const box of form.elements.space){
+   box.checked=v.environment==='both'||v.environment===box.value
+   box.setCustomValidity('')
+   box.onchange=()=>form.elements.space[0].setCustomValidity('')
+  }
+  for(const option of form.elements.weather_suitability)option.checked=v.weather_suitability?.includes(option.value)??false
   $('legacyCategory').textContent=v.category&&!v.main_category?'Previous category: '+v.category+'. Choose a main category to classify this place.':''
   form.elements.published.checked=!!v.published
   form.elements.rechecked.required=!current
   preview(form,v)
+  setupGallery(form,v)
+  const hours=form.elements.hours
+  function checkHours(){
+   const result=venueHours.read(hours.value)
+   hours.setCustomValidity(hours.value&&!result?'Enter valid opening hours for the whole week.':'')
+   $('hoursCheck').textContent=!hours.value.trim()?'':result?(result.active?'Open now':'Closed now'):'Use the format above for all seven days.'
+  }
+  hours.oninput=checkHours
+  checkHours()
  }
  form.scrollIntoView();form.querySelector('input:not([type=file])').focus()
 }
@@ -157,7 +233,8 @@ function editIdea(i={}){
  form.hidden=false;form.reset()
  for(const name of ['title','description','image'])if(i[name]!=null)f[name].value=i[name]
  f.published.checked=!!i.published
- for(const [key,val] of Object.entries(i.guide||{}))if(val)f[key].value=val
+ f.incognito.checked=!!i.guide?.incognito
+ for(const [key,val] of Object.entries(i.guide||{}))if(val&&key!=='incognito'&&f[key])f[key].value=val
  form.readStops=dayEditor($('routeEditor'),places,i.stops,f.start,(stops,total)=>{
   form.duration=total
   form.querySelector('.tile small').textContent=total
@@ -215,22 +292,47 @@ async function load(){
  $('message').textContent=rows.filter(v=>!v.archived).length+' venues'
 }
 $('new').onclick=()=>{if(!$('idea').hidden)$('newStop').click();else edit()}
+if(['127.0.0.1','localhost'].includes(location.hostname)){
+ const launch=document.createElement('button')
+ launch.type='button';launch.textContent='Preview Date Ideas';launch.id='previewDates'
+ $('lock').before(launch)
+ launch.onclick=async()=>{
+  const tab=window.open('about:blank','_blank')
+  try{
+   await call('idea-preview','POST',{})
+   const url='/?preview=studio#feed'
+   if(tab){tab.opener=null;tab.location.replace(url)}else location.href=url
+  }catch(e){tab?.close();error(e)}
+ }
+}
 $('lock').onclick=()=>location.reload()
 for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
  e.preventDefault()
+ if(id==='venue'&&!e.currentTarget.querySelector('[name=space]:checked')){
+  const box=e.currentTarget.elements.space[0]
+  box.setCustomValidity('აირჩიე სივრცის ტიპი');box.reportValidity();return
+ }
  const form=e.currentTarget,body=Object.fromEntries(new FormData(form)),button=form.querySelector('button.accent')
  if(form.photo!==undefined)body.photo=form.photo
  button.disabled=true
  try{
   if(id==='auth'){key=body.key.trim();form.reset()}
   if(id==='venue'){
+   $('private').inert=true
    body.published=!!body.published;body.rechecked=!!body.rechecked
    body.category=body.category||body.main_category
+   body.environment=new FormData(form).getAll('space').length===2?'both':body.space
+   delete body.space
+   body.birthday_suitable=!!body.birthday_suitable
+   body.weather_suitability=new FormData(form).getAll('weather_suitability')
    body.mood_tags=new FormData(form).getAll('mood_tags')
    const metricNames=['popularity_count','rating','price_for_two','latitude','longitude']
    body.sort_metrics=Object.fromEntries(metricNames.map(k=>[k,body[k]===''?null:Number(body[k])]))
    for(const k of metricNames)delete body[k]
    const saved=await call('venues'+(current?'/'+current:''),current?'PUT':'POST',body)
+   current=saved.id
+   await form.saveGallery(saved.id)
+   form.clearGallery()
    if(pendingDate){
     resumeDate({id:saved.id,name:body.name,address:body.address,city:body.city,category:body.category})
     return
@@ -239,6 +341,7 @@ for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
   if(id==='idea'){
    body.stops=form.readStops()
    body.guide=Object.fromEntries(['start','mood','difficulty','included','bring','tips'].map(k=>[k,body[k]]))
+   body.guide.incognito=form.elements.incognito.checked
    body.published=!!body.published
    await call('ideas'+(current?'/'+current:''),current?'PUT':'POST',body)
   }
@@ -248,5 +351,5 @@ for(const id of ['auth','venue','offer','idea'])$(id).onsubmit=async e=>{
    await call('venues/'+current+'/offers','POST',body)
   }
   await load();window.scrollTo(0,0)
- }catch(err){error(err)}finally{button.disabled=false}
+ }catch(err){error(err)}finally{if(id==='venue')$('private').inert=false;button.disabled=false}
 }

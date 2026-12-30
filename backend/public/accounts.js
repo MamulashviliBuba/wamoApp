@@ -288,7 +288,7 @@ const accounts=(()=>{
     (failure?btn(tr('თავიდან ცდა','Retry save','Повторить сохранение'),'accounts.saveProfile()'):'')+
     btn(icon('log-out')+labels().logout,'accounts.logout()','sign-out'),'private-info')
  }
- return {settings,visibility,security,get hasPhoto(){return hasPhoto},get viewer(){return user?.id},get ready(){return !!user&&!!dob&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
+ return {settings,visibility,security,isBirthday:day=>!!user&&!!dob&&dob.slice(5,10)===day.slice(5,10),get hasPhoto(){return hasPhoto},get viewer(){return user?.id},get ready(){return !!user&&!!dob&&!editing},gate,clearPhoto,photo,finish,google,edit(v=true){editing=v;liveWamo.render(false)},error(){unavailable=true},init,open,panel,saveProfile,local:()=>user?`<span class="sync-state">${safe(status())}</span>`:'',
  copyGuest(){
   if(!guest||!confirm(tr('დავაკოპირო სტუმრის მონაცემები?','Copy guest favorites and dates from this device to your account?','Скопировать данные гостя в аккаунт?')))return
   db.saved=[...new Set([...db.saved,...guest.saved])]

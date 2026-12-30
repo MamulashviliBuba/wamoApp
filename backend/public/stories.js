@@ -90,9 +90,12 @@ const stories=(()=>{
  const views=[['all','layers','ყველა'],['popular','flame','პოპულარული'],['new','clock','ახალი'],['nearby','map-pin','ჩემთან ახლოს'],['following','users','გამოწერილები'],['saved','bookmark','შენახული']]
  function storySearch(){return '<div class="search">'+icon('search')+'<input type="search" placeholder="მოძებნე ამბავი" aria-label="მოძებნე ამბავი" maxlength="150" id="story-query"></div>'}
  function feedFilters(){
-  const selected=views.find(v=>v[0]===filters.storyView)||views[0]
+  const options=couples.linked||filters.storyView==='pair'?[...views,['pair','heart',tr('წყვილი','Couple','Пара')]]:views
+  const selected=options.find(v=>v[0]===filters.storyView)||options[0]
   return `<details class="fold feed-filters"><summary>${icon('sliders-horizontal')}<span class="filter-title"><b>ფილტრები</b><small>${selected[2]}</small></span></summary>
-   <div class="filter-content" role="group" aria-label="ფილტრები">${storySearch()}${views.map(([key,symbol,label])=>`<button type="button" data-view="${key}" aria-pressed="${selected[0]===key}">${icon(symbol)}${label}</button>`).join('')}</div></details>`
+   <div class="filter-content" role="group" aria-label="ფილტრები">${storySearch()}${options.map(([key,symbol,label])=>
+    (key==='pair'?'<div class="pair-divider" aria-hidden="true"></div>':'')+
+    `<button type="button" data-view="${key}" aria-pressed="${selected[0]===key}">${icon(symbol)}${label}</button>`).join('')}<button class="story-reset" type="button" onclick="liveWamo.clear()">${icon('rotate-ccw')} ${tr('გასუფთავება','Reset','Сбросить')}</button></div></details>`
  }
  function pageBody(){
   if(page==='suggest')return ''+
@@ -100,8 +103,7 @@ const stories=(()=>{
   if(page==='archive')return '<small class="archive-notice"><svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor"/><path d="M8 4.5V8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".85" fill="currentColor"/></svg>წაშლილი პოსტები ინახება 30 დღე</small>'+storySearch().replaceAll('მოძებნე ამბავი','მოძებნე არქივში')+'<div id="stories" aria-live="polite">იტვირთება…</div>'
   const single=page==='post'
   return (single?'':('<div class="intro between"><div><small class="kicker">საზოგადოება</small><h1>ლენტა</h1><p>ისტორიები და მოგონებები</p></div>'+filmCreator()+'</div>')+
-   (page==='community'?'<div class="feed-divider"></div>':'<div class="scroll story-tabs">'+[['community','ლენტა'],['archive','ჩემი არქივი'],...(couples.linked?[['together','წყვილი']]:[]),['feed','იდეები']].map(([p,t])=>link(p,t,page===p?'selected':'')).join('')+'</div>')+
-   (page==='community'?feedFilters()+'<div class="feed-divider"></div>':storySearch()))+
+   (page==='community'?'<div class="feed-divider"></div>'+feedFilters()+'<div class="feed-divider"></div>':storySearch()))+
    '<div id="stories" aria-live="polite">იტვირთება…</div>'
  }
  function remove(kind,key){
@@ -284,13 +286,13 @@ const stories=(()=>{
    }else{
     const feed=page==='community'
     const search=$('#story-query')
-    if(feed)search.value=filters.storyQuery||''
+    search.value=filters.storyQuery||''
     let seq=0,timer,nearIds
     const panel=$('.feed-filters')
     if(panel)panel.onclick=e=>{
      const button=e.target.closest('button[data-view]')
      if(!button)return
-     filters.storyView=button.dataset.view
+     filters.storyView=button.dataset.view;liveWamo.rememberFilters()
      for(const el of panel.querySelectorAll('[data-view]'))el.ariaPressed=String(el===button)
      panel.querySelector('small').textContent=button.textContent
      panel.open=false
@@ -301,7 +303,7 @@ const stories=(()=>{
      const n=++seq
      try{
       const view=feed?(filters.storyView||'all'):page==='archive'?'archive':'pair'
-      if(view==='following'&&!offset)root.textContent='იტვირთება…'
+      if(feed&&!offset)root.textContent='იტვირთება…'
       if(view==='nearby'&&!nearIds){
        root.textContent='მდებარეობის განსაზღვრა…'
        try{
@@ -342,7 +344,7 @@ const stories=(()=>{
       if(root.isConnected)await load()
      }catch{toast('ცვლილება ვერ შესრულდა');actions.forEach(b=>b.disabled=false)}
     }
-    search.oninput=()=>{if(feed)filters.storyQuery=search.value;seq++;clearTimeout(timer);timer=setTimeout(()=>load(),300)}
+    search.oninput=()=>{filters.storyQuery=search.value;liveWamo.rememberFilters();seq++;clearTimeout(timer);timer=setTimeout(()=>load(),300)}
     await load()
    }
    icons()
